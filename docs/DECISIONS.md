@@ -43,3 +43,37 @@ followed everywhere in the code and the tests.
     the class diagram (Figure 4.4) shows `mark_paid()`. It follows the rule
     that model methods needing the date take `today`, so the payment date
     comes from `clock.today_kst()` in the service and tests can fix it.
+
+## Added in Increment 1 (US-01)
+
+17. **Role checks until Refactoring 2:** each route checks its own role
+    (`if access.current_role() != "Admin": abort(403)`). The
+    `@require_role` decorator replaces these copies in Refactoring 2 at the
+    end of Increment 3 (Section 8.1, Figure 8.5), in its own commit.
+18. **Placeholder first pages** sit in the blueprint that will own the real
+    page, so later stories replace them in place: `/dashboard/` (Admin,
+    US-12), `/patients/` (Receptionist, US-04), `/consultations/today`
+    (Doctor, US-08), `/portal/` (Patient, US-11).
+19. **Idle logout:** "idle" is the time since the last page request,
+    measured with `clock.now_kst()`. The Patient role is the kiosk: its
+    session ends at 2 minutes or more, staff sessions at 15 minutes or
+    more. The kiosk's "Signs out in m:ss" chip counts from page load, the
+    same clock the server uses.
+20. **One login error:** a wrong password, an unknown username and a
+    deactivated account all show "Username or password is wrong." An
+    account deactivated during a session is signed out at its next request.
+21. **Logout is a POST form** with a CSRF token, so another site can't
+    sign a user out.
+22. **Change password** asks for the current password, the new one (at
+    least 8 characters) and the new one again; the new password must differ
+    from the current one.
+23. **Login field label:** "Patient number or username", because staff use
+    the same page as the kiosk.
+24. **Pretendard subset files:** the `woff2-subset` files (Latin and the
+    2,350 common Hangul syllables) in 4 weights, about 1 MB in all instead
+    of about 3 MB.
+25. **New password must differ from the current one.** FR-21 does not ask
+    for this; we keep it as a small extra safety rule, because a forced
+    change that allows the same temporary password back would change
+    nothing. `AccessCheck.change_password` refuses it with "New password:
+    choose a password different from the current one."
