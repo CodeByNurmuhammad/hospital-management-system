@@ -215,3 +215,137 @@ def test_duplicate_is_raised_with_the_matching_patients(db, kim):
     other, _ = PatientService(db).register("Kim Min-jun", date(1991, 3, 14),
                                            "010-1234-5678")
     assert other.patient_number == "P00002"
+
+
+# --- US-05: search, view and edit (FR-07, FR-08) -----------------------
+
+def names_listed(response):
+    return re.findall(r"<td>([^<]+)</td>", response.get_data(as_text=True))
+
+
+def test_search_min_lists_kim(reception, kim, park):
+    response = reception.get("/patients/?q=Min")
+    assert response.status_code == 200
+    assert names_listed(response) == ["Kim Min-jun"]
+
+
+def test_doctor_can_search_patients_but_not_open_details(sign_in, kim):
+    client = sign_in("Doctor")
+    response = client.get("/patients/?q=Min")
+    assert names_listed(response) == ["Kim Min-jun"]
+    assert b"/patients/1" not in response.data  # no details link
+    assert client.get(f"/patients/{kim.id}").status_code == 403
+
+
+@pytest.mark.parametrize("text", ["kim", "MIN-JUN", "1234-5678",
+                                  "010-1234-5678", "01012345678", "5678"])
+def test_search_by_part_of_name_or_phone(reception, kim, park, text):
+    assert names_listed(reception.get(f"/patients/?q={text}")) == \
+        ["Kim Min-jun"]
+
+
+@pytest.mark.parametrize("text", ["", "   ", "%", "_", "Lee"])
+def test_search_without_a_match_lists_nobody(reception, kim, park, text):
+    assert names_listed(reception.get("/patients/", query_string={
+        "q": text})) == []
+
+
+def test_search_shows_the_first_50(reception, db):
+    seed_patients(db, count=60)
+    response = reception.get("/patients/?q=010-")
+    assert len(names_listed(response)) == 50
+    assert b"Showing the first 50 patients" in response.data
+    found, more = PatientService(db).search("010-")
+    assert len(found) == 50 and more
+
+
+def test_search_is_sorted_by_name(reception, db, kim, park):
+    PatientService(db).register("Ahn Ji-min", date(2000, 1, 1),
+                                "010-7777-1234")
+    assert names_listed(reception.get("/patients/?q=1234")) == [
+        "Ahn Ji-min", "Kim Min-jun"]
+
+
+def test_receptionist_views_patient_details(reception, kim):
+    response = reception.get(f"/patients/{kim.id}")
+    assert response.status_code == 200
+    for value in (b"P00001", b"Kim Min-jun", b"1990-03-14",
+                  b"010-1234-5678"):
+        assert value in response.data
+
+
+def test_edit_kim_phone_then_new_phone_is_shown(reception, kim):
+    response = reception.post(f"/patients/{kim.id}/edit", data={
+        **KIM, "phone": "010-9999-8888"})
+    assert response.status_code == 302
+    page = reception.get(response.headers["Location"])
+    assert b"010-9999-8888" in page.data
+    assert b"010-1234-5678" not in page.data
+    assert b"The details are saved." in page.data
+    assert names_listed(reception.get("/patients/?q=9999-8888")) == \
+        ["Kim Min-jun"]
+    assert kim.user.username == "P00001"  # number and login unchanged
+
+
+def test_edit_form_starts_with_the_current_details(reception, kim):
+    page = reception.get(f"/patients/{kim.id}/edit")
+    assert b'value="010-1234-5678"' in page.data
+    assert b'value="1990-03-14"' in page.data
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"phone": "010-99998888"}, b"Phone: use the form 010-XXXX-XXXX."),
+    ({"name": "K" * 51}, b"Name: use 1 to 50 characters."),
+    ({"birth_date": ""}, b"Date of birth: please fill this in."),
+])
+def test_edit_refuses_wrong_fields(reception, kim, changes, message):
+    response = reception.post(f"/patients/{kim.id}/edit",
+                              data={**KIM, **changes})
+    assert response.status_code == 200
+    assert message in response.data
+    assert kim.phone == "010-1234-5678"
+    assert kim.name == "Kim Min-jun"
+
+
+def test_edit_into_a_duplicate_warns_first(reception, kim, park):
+    response = reception.post(f"/patients/{park.id}/edit", data=KIM)
+    assert b"Possible duplicate." in response.data
+    assert park.name == "Park Seo-yeon"
+    response = reception.post(f"/patients/{park.id}/edit",
+                              data={**KIM, "save_anyway": "y"})
+    assert response.status_code == 302
+    assert park.name == "Kim Min-jun"
+
+
+def test_unknown_patient_is_404(reception, db):
+    assert reception.get("/patients/999").status_code == 404
+    assert reception.get("/patients/999/edit").status_code == 404
+
+
+@pytest.mark.parametrize("role", ("Admin", "Patient"))
+def test_search_returns_403_for_admin_and_patient(sign_in, kim, role):
+    assert sign_in(role).get("/patients/?q=Min").status_code == 403
+
+
+@pytest.mark.parametrize("role", OTHER_THAN_RECEPTION)
+@pytest.mark.parametrize("method, path", [
+    ("get", "/patients/{id}"), ("get", "/patients/{id}/edit"),
+    ("post", "/patients/{id}/edit")])
+def test_view_and_edit_return_403_for_other_roles(sign_in, kim, role,
+                                                  method, path):
+    client = sign_in(role)
+    response = getattr(client, method)(path.format(id=kim.id),
+                                       data={**KIM, "phone": "010-0000-0000"})
+    assert response.status_code == 403
+    assert kim.phone == "010-1234-5678"
+
+
+def test_search_of_5000_patients_takes_at_most_2_seconds(reception, db):
+    """NFR-06: one timed search with the 5,000-patient seed."""
+    import time
+    seed_patients(db, count=5000)
+    started = time.perf_counter()
+    response = reception.get("/patients/?q=Min")
+    elapsed = time.perf_counter() - started
+    assert response.status_code == 200
+    assert elapsed <= 2.0, f"search took {elapsed:.2f} s"

@@ -317,7 +317,10 @@ def test_page_outside_permission_matrix_returns_403(client, db, role,
                                                     page_role):
     make_user(db, role)
     log_in(client, f"test.{role.lower()}")
-    expected = 200 if role == page_role else 403
+    # The Doctor may also search patients (FR-07, US-05).
+    allowed = role == page_role or (role, page_role) == ("Doctor",
+                                                         "Receptionist")
+    expected = 200 if allowed else 403
     assert client.get(HOME_PAGES[page_role]).status_code == expected
 
 

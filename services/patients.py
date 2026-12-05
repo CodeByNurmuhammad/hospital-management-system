@@ -12,6 +12,13 @@ from services.staff import MAX_NAME_LENGTH, temporary_password
 PHONE_PATTERN = re.compile(r"^010-\d{4}-\d{4}$")
 GENDERS = ("Female", "Male")
 MAX_ADDRESS_LENGTH = 200
+SEARCH_LIMIT = 50  # decision 7
+
+
+def escape_like(text):
+    """Make % and _ in the search text match themselves."""
+    return (text.replace("\\", "\\\\").replace("%", "\\%")
+            .replace("_", "\\_"))
 
 
 class PatientError(Exception):
@@ -129,3 +136,50 @@ class PatientService:
         self.db.session.add_all([user, patient])
         self.db.session.commit()
         return patient, password
+
+    # --- search, view, edit (FR-07, FR-08, US-05) -------------------------
+
+    def search(self, text, limit=SEARCH_LIMIT):
+        """Patients whose name contains text, or whose phone contains it
+        (with or without dashes), sorted by name (FR-07). Returns
+        (the first `limit` patients, True if there are more); decision 7
+        shows the first 50."""
+        text = (text or "").strip()
+        if not text:
+            return [], False
+        pattern = "%" + escape_like(text) + "%"
+        conditions = [User.name.ilike(pattern, escape="\\"),
+                      Patient.phone.like(pattern, escape="\\")]
+        digits = text.replace("-", "")
+        if digits.isdigit():
+            conditions.append(self.db.func.replace(Patient.phone, "-", "")
+                              .like("%" + digits + "%"))
+        found = (Patient.query.join(User)
+                 .filter(self.db.or_(*conditions))
+                 .order_by(User.name, Patient.patient_number)
+                 .limit(limit + 1)
+                 .all())
+        return found[:limit], len(found) > limit
+
+    def get(self, patient_id):
+        """One patient, or None."""
+        return self.db.session.get(Patient, patient_id)
+
+    def update(self, patient, name, birth_date, phone, gender=None,
+               address=None, save_anyway=False):
+        """Edit the personal details (FR-08) with the same rules as
+        register. The patient number and login stay the same."""
+        values = self.clean(name, birth_date, phone, gender, address)
+        if not save_anyway:
+            matches = self.find_duplicates(values["name"],
+                                           values["birth_date"],
+                                           values["phone"], exclude=patient)
+            if matches:
+                raise DuplicatePatient(matches)
+        patient.user.name = values["name"]
+        patient.birth_date = values["birth_date"]
+        patient.phone = values["phone"]
+        patient.gender = values["gender"]
+        patient.address = values["address"]
+        self.db.session.commit()
+        return patient

@@ -111,3 +111,15 @@ followed everywhere in the code and the tests.
 34. **Welcome slip:** the answer to the registration POST is the printable
     A6 slip (decision 28: shown once, no-store). The browser prints it;
     print CSS hides the app frame.
+35. **Who may do what with patients (Section 3.2):** search is open to
+    the Receptionist and the Doctor (FR-07); viewing and editing the
+    personal details is Receptionist only (FR-08). The Doctor's list has
+    no details link; the Doctor reads a patient's history from US-09.
+36. **Search (FR-07):** the text is matched anywhere in the name (any
+    case) or the phone; a phone typed without dashes also matches. % and
+    _ match themselves. Results are sorted by name, the first 50 are shown
+    (decision 7) with a note when there are more. An empty search lists
+    nobody.
+37. **Editing (FR-08)** uses the same field rules and duplicate warning
+    as registering (decisions 31, 32), ignoring the patient being edited.
+    The patient number and the portal login never change.

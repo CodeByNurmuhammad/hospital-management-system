@@ -517,3 +517,9 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   .mc-content { padding: 0; }
   .mc-slip { border: 0; padding: 0; max-width: none; }
 }
+
+/* --- Patient search and details (US-05) ----------------------------- */
+.mc-search { max-width: 640px; }
+.mc-details { display: grid; grid-template-columns: 180px 1fr; gap: var(--mc-space-3) var(--mc-space-5); margin: 0; }
+.mc-details dt { font-weight: 600; font-size: var(--mc-fs-sm); color: var(--mc-muted); }
+.mc-details dd { margin: 0; }

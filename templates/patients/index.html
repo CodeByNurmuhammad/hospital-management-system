@@ -1,11 +1,55 @@
-{# The Receptionist's patient page. Search and the list come in US-05. #}
+{# Patient search (FR-07): Receptionist and Doctor. The first 50 results
+   are shown (decision 7). Only the Receptionist opens the details. #}
 {% extends "base_staff.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, flashes %}
 {% block title %}Patients{% endblock %}
 {% block content %}
 <div class="mc-page-head">
   <h1>Patients</h1>
+  {% if current_user.role == "Receptionist" %}
   <a class="btn btn-primary" href="{{ url_for('patients.register') }}">{{ icon('user-plus', 'sm') }}Register patient</a>
+  {% endif %}
 </div>
-<div class="mc-card"><p class="mb-0 mc-muted">Search comes in US-05.</p></div>
+
+<form class="mc-search mb-4" method="get" action="{{ url_for('patients.index') }}" role="search">
+  <label class="form-label" for="q">Search by name or phone</label>
+  <div class="d-flex gap-3">
+    <input class="form-control" type="search" id="q" name="q" value="{{ text }}"
+           placeholder="e.g. Min or 010-1234-5678" autocomplete="off">
+    <button type="submit" class="btn btn-primary">{{ icon('search', 'sm') }}Search</button>
+  </div>
+</form>
+
+{% if text %}
+  {% if found %}
+  <p class="mc-muted mc-num" role="status">
+    {% if more %}Showing the first {{ found|length }} patients. Type more of the name or phone to narrow the list.
+    {% else %}{{ found|length }} patient{{ '' if found|length == 1 else 's' }} found.{% endif %}
+  </p>
+  <div class="mc-table-card">
+    <table class="table mc-table">
+      <thead>
+        <tr><th scope="col">Patient no.</th><th scope="col">Name</th>
+            <th scope="col" class="mc-num-col">Date of birth</th><th scope="col" class="mc-num-col">Phone</th>
+            {% if current_user.role == "Receptionist" %}<th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for p in found %}
+        <tr>
+          <td class="mc-mono">{{ p.patient_number }}</td>
+          <td>{{ p.name }}</td>
+          <td class="mc-num-col">{{ p.birth_date.isoformat() }}</td>
+          <td class="mc-num-col">{{ p.phone }}</td>
+          {% if current_user.role == "Receptionist" %}
+          <td class="mc-actions"><a href="{{ url_for('patients.detail', patient_id=p.id) }}">View<span class="visually-hidden"> {{ p.name }}</span></a></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="mc-card"><p class="mb-0" role="status">No patient matches “{{ text }}”.</p></div>
+  {% endif %}
+{% endif %}
 {% endblock %}
