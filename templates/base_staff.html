@@ -5,11 +5,20 @@
 <div class="mc-app">
   <nav class="mc-sidebar" aria-label="Main">
     {{ logo(href=home_url()) }}
+    {# Each role's own pages (Section 3.2 permission matrix). #}
+    {% set nav_links = {
+      "Admin": [("dashboard.index", "Dashboard", "layout-dashboard"),
+                ("staff.doctors", "Doctors", "stethoscope")],
+      "Receptionist": [("patients.index", "Patients", "users")],
+      "Doctor": [("consultations.today", "Today", "stethoscope")],
+    } %}
     <div>
       <div class="mc-nav-group">{{ current_user.role }}</div>
       <div class="mc-nav">
-        <a href="{{ home_url() }}"{% if request.path == home_url() %} aria-current="page"{% endif %}>
-          {{ icon('house') }}{% block nav_home %}Home{% endblock %}</a>
+        {% for endpoint, label, icon_name in nav_links.get(current_user.role, []) %}
+        <a href="{{ url_for(endpoint) }}"{% if request.blueprint == endpoint.split('.')[0] %} aria-current="page"{% endif %}>
+          {{ icon(icon_name) }}{{ label }}</a>
+        {% endfor %}
         <a href="{{ url_for('auth.change_password') }}"{% if request.endpoint == 'auth.change_password' %} aria-current="page"{% endif %}>
           {{ icon('key-round') }}Change password</a>
       </div>

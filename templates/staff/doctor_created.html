@@ -1,0 +1,27 @@
+{# Shown once after saving a doctor: the login and the temporary password
+   (FR-03). The password is not stored anywhere in plain text. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Doctor added{% endblock %}
+{% block content %}
+<div class="mc-flash mc-flash-success" role="status">
+  {{ icon('info') }}<span>{{ doctor.name }} is added ({{ doctor.specialty }},
+  <span class="mc-num">{{ doctor.start_time.strftime('%H:%M') }}–{{ doctor.end_time.strftime('%H:%M') }}</span>).</span>
+</div>
+<h1>Login for {{ doctor.name }}</h1>
+<div class="mc-card mc-form-card mt-4">
+  <dl class="mc-secret-list">
+    <dt>Username</dt>
+    <dd class="mc-secret mc-mono">{{ doctor.user.username }}</dd>
+    <dt>Temporary password</dt>
+    <dd class="mc-secret mc-mono">{{ password }}</dd>
+  </dl>
+  <div class="mc-info mb-4">
+    {{ icon('lock') }}
+    <div>Give these to {{ doctor.name }} in person. The password is shown only
+      once. At the first sign-in the doctor must choose a new password of at
+      least 8 characters.</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('staff.doctors') }}">Done</a>
+</div>
+{% endblock %}

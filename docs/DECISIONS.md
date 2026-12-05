@@ -77,3 +77,22 @@ followed everywhere in the code and the tests.
     change that allows the same temporary password back would change
     nothing. `AccessCheck.change_password` refuses it with "New password:
     choose a password different from the current one."
+
+## Added in Increment 2
+
+26. **Doctor username:** the Admin types it in the add-doctor form (1 to
+    50 characters, no spaces, unique), like `flask create-admin`.
+27. **Temporary passwords** (doctors, staff, patients) are 10 random
+    characters from Python's `secrets` module, without look-alikes
+    (0/O, 1/l/I). Only the hash is stored.
+28. **Shown once:** the temporary password appears only on the page that
+    answers the form POST, with `Cache-Control: no-store`. It is never put
+    in a redirect or a flash message, because Flask's session cookie is
+    signed but not encrypted. Posting the form again is refused because
+    the username already exists.
+29. **"Appears in the booking list" (US-02):** until the booking page is
+    built (US-06), the booking list is `StaffService.list_doctors()`
+    (active doctors, sorted by name), also shown on the Admin's Doctors
+    page. US-06 fills the booking form's doctor list from it.
+30. **Working hours:** only "start before end" is checked (decision 5);
+    there is no extra limit to clinic opening hours.

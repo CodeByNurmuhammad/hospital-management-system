@@ -437,3 +437,53 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   .mc-kiosk-form h1 { font-size: var(--mc-fs-h1); }
   .mc-portal-main { padding: var(--mc-space-4); }
 }
+
+/* --- Page head, forms, tables (DESIGN.md §5) ------------------------ */
+.mc-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-space-4);
+  margin-bottom: var(--mc-space-5);
+}
+.mc-page-head h1 { margin: 0; }
+.mc-form-card { max-width: 640px; }
+.mc-table-card {
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius-card);
+  overflow-x: auto;
+}
+.mc-table { margin: 0; --bs-table-bg: var(--mc-surface); --bs-table-hover-bg: var(--mc-tint); }
+.mc-table th {
+  font-size: var(--mc-fs-xs);
+  font-weight: 600;
+  color: var(--mc-muted);
+  padding: var(--mc-space-3) var(--mc-space-4);
+  border-bottom: 1px solid var(--mc-border);
+}
+.mc-table td {
+  height: 52px;
+  vertical-align: middle;
+  padding: 0 var(--mc-space-4);
+  font-size: var(--mc-fs-sm);
+  border-bottom: 1px solid var(--mc-border);
+}
+.mc-table tbody tr:hover td { background: var(--mc-tint); }
+.mc-table tbody tr:last-child td { border-bottom: 0; }
+.mc-num-col { text-align: right; font-variant-numeric: tabular-nums; }
+.mc-actions { text-align: right; white-space: nowrap; }
+
+/* Username and temporary password in monospace boxes */
+.mc-secret-list dt { font-size: var(--mc-fs-sm); font-weight: 600; margin-top: var(--mc-space-4); }
+.mc-secret-list dt:first-child { margin-top: 0; }
+.mc-secret {
+  display: inline-block;
+  margin: var(--mc-space-2) 0 0;
+  padding: var(--mc-space-2) var(--mc-space-4);
+  border: 1.5px solid var(--mc-input-border);
+  border-radius: var(--mc-radius-input);
+  background: var(--mc-surface);
+  font-size: var(--mc-fs-h2);
+  letter-spacing: 0.04em;
+}

@@ -1,0 +1,33 @@
+{# The Admin's list of doctors (FR-03). The booking page offers the same
+   list from StaffService.list_doctors() (US-06). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Doctors{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <h1>Doctors</h1>
+  <a class="btn btn-primary" href="{{ url_for('staff.add_doctor') }}">{{ icon('user-plus', 'sm') }}Add doctor</a>
+</div>
+{% if doctors %}
+<div class="mc-table-card">
+  <table class="table mc-table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Specialty</th>
+          <th scope="col" class="mc-num-col">Working hours</th><th scope="col">Username</th></tr>
+    </thead>
+    <tbody>
+      {% for doctor in doctors %}
+      <tr>
+        <td>{{ doctor.name }}</td>
+        <td>{{ doctor.specialty }}</td>
+        <td class="mc-num-col">{{ doctor.start_time.strftime('%H:%M') }}–{{ doctor.end_time.strftime('%H:%M') }}</td>
+        <td class="mc-mono">{{ doctor.user.username }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="mc-card"><p class="mb-0 mc-muted">No doctors yet. Add the first one.</p></div>
+{% endif %}
+{% endblock %}

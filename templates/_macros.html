@@ -34,15 +34,18 @@
 {% endif %}
 {%- endmacro %}
 
-{# A labelled input; a missing value is named under the field. #}
-{% macro field(f, autocomplete, extra_class="") -%}
+{# A labelled input. A missing value, or a rule error from the service
+   (error=...), is shown under the field and names it (DESIGN.md §5). #}
+{% macro field(f, autocomplete="off", extra_class="", error=None, help=None) -%}
+{% set message = error or (f.label.text ~ ": please fill this in." if f.errors else None) %}
 <div class="mb-4">
   {{ f.label(class="form-label") }}
-  {{ f(class="form-control " ~ extra_class ~ (" is-invalid" if f.errors else ""),
+  {{ f(class="form-control " ~ extra_class ~ (" is-invalid" if message else ""),
        autocomplete=autocomplete,
-       **({"aria-describedby": f.id ~ "-error"} if f.errors else {})) }}
-  {% if f.errors %}
-  <div class="mc-field-error" id="{{ f.id }}-error">{{ f.label.text }}: please fill this in.</div>
+       **({"aria-describedby": f.id ~ "-error", "aria-invalid": "true"} if message else {})) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+  {% if message %}
+  <div class="mc-field-error" id="{{ f.id }}-error">{{ message }}</div>
   {% endif %}
 </div>
 {%- endmacro %}
