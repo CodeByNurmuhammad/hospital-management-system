@@ -96,3 +96,18 @@ followed everywhere in the code and the tests.
     page. US-06 fills the booking form's doctor list from it.
 30. **Working hours:** only "start before end" is checked (decision 5);
     there is no extra limit to clinic opening hours.
+31. **Duplicate patient (decision 6 in detail):** a duplicate is a patient
+    with exactly the same name, date of birth and phone (after trimming
+    spaces). The form then shows the matching patient numbers and a
+    "Save anyway" checkbox; nothing is saved until it is ticked.
+32. **Patient form errors:** PatientService checks every field and names
+    each wrong one at once ("Phone: use the form 010-XXXX-XXXX.").
+    Gender is optional (Female, Male or not given); the address is
+    optional, at most 200 characters. A birth date of today is allowed.
+33. **Patient numbers** are counted up from the highest one (P00001,
+    P00002, ...) inside the same write transaction as the save
+    (BEGIN IMMEDIATE), so two receptionists can't get the same number;
+    the unique column is the second guard.
+34. **Welcome slip:** the answer to the registration POST is the printable
+    A6 slip (decision 28: shown once, no-store). The browser prints it;
+    print CSS hides the app frame.

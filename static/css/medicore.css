@@ -487,3 +487,33 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   font-size: var(--mc-fs-h2);
   letter-spacing: 0.04em;
 }
+
+/* --- Duplicate list, select, welcome slip (US-04) -------------------- */
+.mc-flash-info ul { color: var(--mc-text); }
+.mc-select {
+  height: 44px;
+  border: 1.5px solid var(--mc-input-border);
+  border-radius: var(--mc-radius-input);
+}
+.form-check-input { width: 20px; height: 20px; border: 1.5px solid var(--mc-input-border); }
+.form-check-input:checked { background-color: var(--mc-navy); border-color: var(--mc-navy); }
+.form-check-label { padding-left: var(--mc-space-2); font-weight: 600; }
+
+.mc-slip {
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius-card);
+  padding: var(--mc-space-6);
+  max-width: 105mm;  /* A6 width */
+}
+.mc-slip-steps { margin: var(--mc-space-5) 0; padding-left: var(--mc-space-5); }
+.mc-slip-steps li { margin-bottom: var(--mc-space-2); }
+
+@media print {
+  @page { size: A6; margin: 8mm; }
+  body { background: var(--mc-surface); }
+  .mc-sidebar, .mc-topbar, .mc-no-print, .mc-flash { display: none !important; }
+  .mc-app { display: block; }
+  .mc-content { padding: 0; }
+  .mc-slip { border: 0; padding: 0; max-width: none; }
+}

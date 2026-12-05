@@ -7,7 +7,7 @@ import pytest
 from app import create_app
 from config import TestConfig
 from models import db as _db
-from seed_fake_data import add_doctor, add_patient
+from seed_fake_data import add_doctor, add_patient, add_user
 
 
 @pytest.fixture
@@ -52,3 +52,18 @@ def kim(db):
 def park(db):
     return add_patient(db, name="Park Seo-yeon",
                        birth_date=date(1985, 7, 2), phone="010-2222-3333")
+
+
+@pytest.fixture
+def sign_in(client, db):
+    """sign_in("Receptionist") makes a user of that role who already chose
+    a password, logs in with the test client and returns the client."""
+    def _sign_in(role, username=None):
+        username = username or f"test.{role.lower()}"
+        add_user(db, username, f"Test {role}", role,
+                 password="Fake-pass-99", must_change_password=False)
+        db.session.commit()
+        client.post("/login", data={"username": username,
+                                    "password": "Fake-pass-99"})
+        return client
+    return _sign_in
