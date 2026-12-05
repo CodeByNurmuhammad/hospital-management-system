@@ -39,3 +39,7 @@ followed everywhere in the code and the tests.
     checks that a form posted without a token is refused.
 15. **`setup.cfg`** holds the flake8 and pytest settings (tool settings
     only, not part of the app).
+16. **`Bill.mark_paid(today)`** takes today's date as an argument, although
+    the class diagram (Figure 4.4) shows `mark_paid()`. It follows the rule
+    that model methods needing the date take `today`, so the payment date
+    comes from `clock.today_kst()` in the service and tests can fix it.
