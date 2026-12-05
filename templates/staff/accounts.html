@@ -1,0 +1,37 @@
+{# Staff accounts (FR-04): Admin, Receptionist and Doctor logins. A
+   deactivated account can't sign in. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon, flashes %}
+{% block title %}Staff accounts{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <h1>Staff accounts</h1>
+  <a class="btn btn-primary" href="{{ url_for('staff.add_account') }}">{{ icon('user-plus', 'sm') }}Add account</a>
+</div>
+<div class="mc-table-card">
+  <table class="table mc-table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th>
+          <th scope="col">Sign-in</th><th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for user in accounts %}
+      <tr{% if not user.active %} class="mc-row-off"{% endif %}>
+        <td>{{ user.name }}</td>
+        <td class="mc-mono">{{ user.username }}</td>
+        <td>{{ user.role }}</td>
+        <td>{{ "Active" if user.active else "Deactivated" }}</td>
+        <td class="mc-actions">
+          {% if user.active and user.id != current_user.id %}
+          <form method="post" action="{{ url_for('staff.deactivate', user_id=user.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary btn-sm">Deactivate<span class="visually-hidden"> {{ user.name }}</span></button>
+          </form>
+          {% elif user.id == current_user.id %}<span class="mc-muted">You</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -281,3 +281,126 @@ def test_booking_list_is_sorted_and_skips_deactivated_doctors(db):
     db.session.commit()
     assert [d.name for d in service.list_doctors()] == [
         "Ahn So-yeon", "Lee Jun-ho"]
+
+
+# --- US-03: staff accounts (FR-04) -------------------------------------
+
+SEO = {"name": "Seo Ji-woo", "username": "seo.reception",
+       "role": "Receptionist"}
+
+
+def post_account(client, **changes):
+    return client.post("/staff/accounts/new", data={**SEO, **changes})
+
+
+def test_new_receptionist_logs_in_and_change_password_opens_first(admin,
+                                                                  db):
+    response = post_account(admin)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    password = shown_password(response)
+    admin.post("/logout")
+
+    login = admin.post("/login", data={"username": "seo.reception",
+                                       "password": password})
+    assert goes_to(login, "/patients/")  # login succeeds
+    page = admin.get("/patients/", follow_redirects=True)
+    assert page.request.path == "/change-password"
+    assert b"Choose your own password" in page.data
+
+    user = User.query.filter_by(username="seo.reception").one()
+    assert user.role == "Receptionist"
+    assert user.must_change_password
+    assert user.password_hash != password
+
+
+def test_deactivated_receptionist_cannot_log_in_again(admin, db):
+    password = shown_password(post_account(admin))
+    seo = User.query.filter_by(username="seo.reception").one()
+    response = admin.post(f"/staff/accounts/{seo.id}/deactivate")
+    assert goes_to(response, "/staff/accounts")
+    assert b"Seo Ji-woo is deactivated" in admin.get(
+        "/staff/accounts").data
+    admin.post("/logout")
+
+    login = admin.post("/login", data={"username": "seo.reception",
+                                       "password": password})
+    assert login.status_code == 200
+    assert b"Username or password is wrong." in login.data
+    assert not seo.active
+
+
+def test_admin_can_add_another_admin(admin, db):
+    post_account(admin, name="Choi Da-eun", username="choi.admin",
+                 role="Admin")
+    user = User.query.filter_by(username="choi.admin").one()
+    assert user.role == "Admin"
+    assert user.must_change_password
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"name": "S" * 51}, b"Name: use 1 to 50 characters."),
+    ({"name": " "}, b"Name: please fill this in."),
+    ({"username": "admin"}, b"Username: admin already exists."),
+    ({"role": "Doctor"}, b"Role: choose Receptionist or Admin."),
+    ({"role": "Patient"}, b"Role: choose Receptionist or Admin."),
+])
+def test_add_account_refuses_bad_input(admin, db, changes, message):
+    response = post_account(admin, **changes)
+    assert response.status_code == 200
+    assert message in response.data
+    assert User.query.count() == 1  # only the Admin
+
+
+def test_staff_name_of_50_characters_is_accepted(admin, db):
+    post_account(admin, name="S" * 50)
+    assert User.query.filter_by(username="seo.reception").one().name == \
+        "S" * 50
+
+
+def test_admin_cannot_deactivate_own_account(admin, db):
+    me = User.query.filter_by(username="admin").one()
+    response = admin.post(f"/staff/accounts/{me.id}/deactivate",
+                          follow_redirects=True)
+    assert b"can&#39;t deactivate your own account" in response.data
+    assert me.active
+
+
+def test_deactivating_a_doctor_removes_him_from_the_booking_list(admin,
+                                                                 db):
+    post_doctor(admin)
+    lee = User.query.filter_by(username="lee.junho").one()
+    admin.post(f"/staff/accounts/{lee.id}/deactivate")
+    assert StaffService(db).list_doctors() == []
+    assert not lee.active
+
+
+def test_deactivate_refuses_patients_and_unknown_ids(admin, db, kim):
+    assert admin.post(
+        f"/staff/accounts/{kim.user.id}/deactivate").status_code == 404
+    assert admin.post("/staff/accounts/999/deactivate").status_code == 404
+    assert kim.user.active
+
+
+def test_accounts_page_lists_staff_not_patients(admin, db, kim):
+    post_account(admin)
+    page = admin.get("/staff/accounts").get_data(as_text=True)
+    assert "Seo Ji-woo" in page and "Test Admin" in page
+    assert "Kim Min-jun" not in page
+
+
+@pytest.mark.parametrize("role", OTHER_ROLES)
+@pytest.mark.parametrize("method, path", [
+    ("get", "/staff/accounts"), ("get", "/staff/accounts/new"),
+    ("post", "/staff/accounts/new"),
+    ("post", "/staff/accounts/{admin_id}/deactivate")])
+def test_staff_account_pages_return_403_for_other_roles(client, db, role,
+                                                        method, path):
+    other_admin = add_user(db, "other.admin", "Oh Ha-na", "Admin")
+    db.session.commit()
+    sign_in(client, db, role)
+    response = getattr(client, method)(
+        path.format(admin_id=other_admin.id), data=SEO)
+    assert response.status_code == 403
+    assert other_admin.active
+    assert User.query.filter_by(username="seo.reception").count() == 0

@@ -1,0 +1,29 @@
+{# Add a Receptionist or Admin account (FR-04). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon, field %}
+{% block title %}Add staff account{% endblock %}
+{% block content %}
+<h1>Add staff account</h1>
+<div class="mc-card mc-form-card mt-4">
+  <form method="post" action="{{ url_for('staff.add_account') }}" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, "off", error=errors.get('name'), help="1 to 50 characters.") }}
+    {{ field(form.username, "off", "mc-mono", error=errors.get('username')) }}
+    <div class="mb-4">
+      {{ form.role.label(class="form-label") }}
+      {{ form.role(class="form-select mc-select" ~ (" is-invalid" if errors.get('role') else "")) }}
+      {% if errors.get('role') %}<div class="mc-field-error">{{ errors.get('role') }}</div>{% endif %}
+      <div class="form-text">Doctors are added on the Doctors page, with their working hours.</div>
+    </div>
+    <div class="mc-info mb-4">
+      {{ icon('info') }}
+      <div>The account gets a temporary password. You will see it once on the
+        next page; it must be changed at the first sign-in.</div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <button type="submit" class="btn btn-primary">Save account</button>
+      <a class="btn btn-quiet" href="{{ url_for('staff.accounts') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

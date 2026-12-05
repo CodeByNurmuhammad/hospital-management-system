@@ -1,0 +1,24 @@
+{# Shown once after creating a staff account (FR-04, decision 28). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Account added{% endblock %}
+{% block content %}
+<div class="mc-flash mc-flash-success" role="status">
+  {{ icon('info') }}<span>{{ user.name }} is added as {{ user.role }}.</span>
+</div>
+<h1>Login for {{ user.name }}</h1>
+<div class="mc-card mc-form-card mt-4">
+  <dl class="mc-secret-list">
+    <dt>Username</dt>
+    <dd class="mc-secret mc-mono">{{ user.username }}</dd>
+    <dt>Temporary password</dt>
+    <dd class="mc-secret mc-mono">{{ password }}</dd>
+  </dl>
+  <div class="mc-info mb-4">
+    {{ icon('lock') }}
+    <div>Give these to {{ user.name }} in person. The password is shown only
+      once and must be changed at the first sign-in (at least 8 characters).</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('staff.accounts') }}">Done</a>
+</div>
+{% endblock %}

@@ -523,3 +523,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-details { display: grid; grid-template-columns: 180px 1fr; gap: var(--mc-space-3) var(--mc-space-5); margin: 0; }
 .mc-details dt { font-weight: 600; font-size: var(--mc-fs-sm); color: var(--mc-muted); }
 .mc-details dd { margin: 0; }
+
+/* --- Staff accounts (US-03) ----------------------------------------- */
+.mc-row-off td { color: var(--mc-muted); }
+.btn-sm { min-height: 44px; padding: 0 var(--mc-space-4); font-size: var(--mc-fs-sm); }

@@ -123,3 +123,12 @@ followed everywhere in the code and the tests.
 37. **Editing (FR-08)** uses the same field rules and duplicate warning
     as registering (decisions 31, 32), ignoring the patient being edited.
     The patient number and the portal login never change.
+38. **Staff accounts (FR-04):** the Admin creates Receptionist and Admin
+    accounts on the Staff accounts page; doctors are created with the
+    doctor form (US-02), which also takes their hours. Every new account
+    gets a temporary password (decisions 27, 28).
+39. **Deactivate:** works for any Admin, Receptionist or Doctor account
+    (a deactivated doctor leaves the booking list), but never for the
+    Admin's own account, so the clinic can't be locked out by mistake.
+    Patients are not staff and can't be deactivated here. There is no
+    "reactivate" in v1.0: FR-04 doesn't ask for it.

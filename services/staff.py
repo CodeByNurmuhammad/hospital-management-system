@@ -1,7 +1,8 @@
 """StaffService: doctors and staff accounts (FR-03, FR-04).
 
 Increment 0 added create_admin() for `flask create-admin`. US-02 adds
-add_doctor() and list_doctors(); US-03 adds the staff accounts.
+add_doctor() and list_doctors(); US-03 adds create_staff(),
+list_staff(), get_staff() and deactivate().
 """
 import secrets
 
@@ -10,6 +11,8 @@ from models import db as default_db
 
 MIN_PASSWORD_LENGTH = 8
 MAX_NAME_LENGTH = 50
+STAFF_ROLES = ("Admin", "Receptionist", "Doctor")
+NEW_ACCOUNT_ROLES = ("Receptionist", "Admin")  # doctors: add_doctor()
 
 # Temporary passwords: 10 characters without look-alikes (0/O, 1/l/I),
 # so they can be read out or copied from paper without mistakes.
@@ -115,3 +118,44 @@ class StaffService:
                 .filter(User.active.is_(True))
                 .order_by(User.name)
                 .all())
+
+    # --- staff accounts (FR-04, US-03) -------------------------------------
+
+    def create_staff(self, name, username, role):
+        """Create a Receptionist or Admin account with a temporary password
+        that must be changed at first login (FR-04, FR-21). Returns
+        (user, temporary password)."""
+        name = check_name(name, "Name")
+        if role not in NEW_ACCOUNT_ROLES:
+            raise StaffError("Role: choose Receptionist or Admin. Doctors "
+                             "are added with the doctor form.")
+        username = self.check_new_username(username)
+        password = temporary_password()
+        user = User(username=username, name=name, role=role)
+        user.set_password(password)
+        user.must_change_password = True  # set_password clears it (FR-21)
+        self.db.session.add(user)
+        self.db.session.commit()
+        return user, password
+
+    def list_staff(self):
+        """Every Admin, Receptionist and Doctor account, active ones first,
+        then by role and name."""
+        return (User.query.filter(User.role.in_(STAFF_ROLES))
+                .order_by(User.active.desc(), User.role, User.name)
+                .all())
+
+    def get_staff(self, user_id):
+        """A staff account, or None (patients are not staff)."""
+        user = self.db.session.get(User, user_id)
+        return user if user is not None and user.role in STAFF_ROLES \
+            else None
+
+    def deactivate(self, user, by):
+        """A deactivated account can't log in (FR-04); an open session
+        ends at its next request. An Admin can't deactivate their own
+        account, so the clinic is never locked out by mistake."""
+        if user.id == by.id:
+            raise StaffError("You can't deactivate your own account.")
+        user.deactivate()
+        self.db.session.commit()

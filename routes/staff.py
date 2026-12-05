@@ -1,10 +1,10 @@
 """Doctor and staff account pages (FR-03, FR-04). Built in US-02 and
 US-03. Admin only: every route checks the role itself until
 Refactoring 2 (decision 17); the rules live in StaffService."""
-from flask import (Blueprint, abort, make_response, redirect,
+from flask import (Blueprint, abort, flash, make_response, redirect,
                    render_template, url_for)
 from flask_wtf import FlaskForm
-from wtforms import StringField, TimeField
+from wtforms import SelectChoice, SelectField, StringField, TimeField
 from wtforms.validators import DataRequired
 
 from services.access import AccessCheck
@@ -17,7 +17,8 @@ staff = StaffService()
 # Which form field a StaffError belongs to, from the start of its message
 # ("Name: use 1 to 50 characters.").
 ERROR_FIELDS = {"Name": "name", "Specialty": "specialty",
-                "Working hours": "end_time", "Username": "username"}
+                "Working hours": "end_time", "Username": "username",
+                "Role": "role"}
 
 
 def field_errors(message):
@@ -64,6 +65,60 @@ def add_doctor():
             return response
     return render_template("staff/doctor_form.html", form=form,
                            errors=errors)
+
+
+class StaffForm(FlaskForm):
+    name = StringField("Name", validators=[DataRequired()])
+    username = StringField("Username", validators=[DataRequired()])
+    role = SelectField("Role", choices=[
+        SelectChoice("Receptionist", "Receptionist"),
+        SelectChoice("Admin", "Admin")], validate_choice=False)
+
+
+@bp.get("/accounts")
+def accounts():
+    """US-03: every staff account, with Deactivate (FR-04)."""
+    if access.current_role() != "Admin":
+        abort(403)
+    return render_template("staff/accounts.html", accounts=staff.list_staff())
+
+
+@bp.route("/accounts/new", methods=["GET", "POST"])
+def add_account():
+    """US-03: a Receptionist or Admin account with a temporary password."""
+    if access.current_role() != "Admin":
+        abort(403)
+    form = StaffForm()
+    errors = {}
+    if form.validate_on_submit():
+        try:
+            user, password = staff.create_staff(
+                form.name.data, form.username.data, form.role.data)
+        except StaffError as e:
+            errors = field_errors(str(e))
+        else:
+            response = make_response(render_template(
+                "staff/account_created.html", user=user, password=password))
+            response.headers["Cache-Control"] = "no-store"  # decision 28
+            return response
+    return render_template("staff/account_form.html", form=form,
+                           errors=errors)
+
+
+@bp.post("/accounts/<int:user_id>/deactivate")
+def deactivate(user_id):
+    """US-03: a deactivated account can't log in (FR-04)."""
+    if access.current_role() != "Admin":
+        abort(403)
+    user = staff.get_staff(user_id) or abort(404)
+    try:
+        staff.deactivate(user, by=access.current_user())
+    except StaffError as e:
+        flash(str(e), "error")
+    else:
+        flash(f"{user.name} is deactivated and can no longer sign in.",
+              "success")
+    return redirect(url_for("staff.accounts"))
 
 
 @bp.get("/")
