@@ -1,0 +1,109 @@
+"""US-06 booking, US-07 cancel, US-08 today's list (FR-09 to FR-13).
+The 7 US-06 tests are written test-first in Increment 3. Increment 0
+adds tests for the clock, the SQLite set-up and the Appointment and
+Doctor model methods."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import event
+
+from models import Appointment
+from services import clock
+from seed_fake_data import add_appointment
+
+MON = datetime(2026, 12, 7)  # a Monday
+
+
+def at(hour, minute=0):
+    return MON.replace(hour=hour, minute=minute)
+
+
+def test_now_kst_is_utc_plus_nine():
+    utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
+    difference = clock.now_kst() - utc_now
+    assert abs(difference - timedelta(hours=9)) < timedelta(seconds=5)
+    assert clock.now_kst().tzinfo is None
+
+
+def test_today_kst_follows_a_replaced_now(monkeypatch):
+    monkeypatch.setattr(clock, "now_kst", lambda: at(23, 59))
+    assert clock.today_kst() == MON.date()
+
+
+def test_every_transaction_starts_with_begin_immediate(db):
+    statements = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    event.listen(db.engine, "before_cursor_execute", record)
+    try:
+        db.session.execute(db.text("SELECT 1"))
+        db.session.commit()
+    finally:
+        event.remove(db.engine, "before_cursor_execute", record)
+    assert statements[0] == "BEGIN IMMEDIATE"
+
+
+def test_foreign_keys_are_enforced(db):
+    assert db.session.execute(db.text("PRAGMA foreign_keys")).scalar() == 1
+
+
+@pytest.mark.parametrize("start, length, expected", [
+    (at(9, 0), 30, True),     # first slot
+    (at(8, 59), 30, False),   # one minute early
+    (at(16, 30), 30, True),   # ends exactly at 17:00
+    (at(16, 31), 30, False),  # would end at 17:01
+    (at(16, 0), 60, True),
+    (at(16, 15), 60, False),
+])
+def test_in_hours(dr_lee, start, length, expected):
+    assert dr_lee.in_hours(start, length) is expected
+
+
+def test_cancel_only_from_booked(db, kim, dr_lee):
+    appointment = add_appointment(db, kim, dr_lee, at(10))
+    appointment.cancel()
+    assert appointment.status == "Cancelled"
+    with pytest.raises(ValueError):
+        appointment.cancel()
+    with pytest.raises(ValueError):
+        appointment.complete()  # Cancelled is final
+
+
+def test_complete_only_from_booked(db, kim, dr_lee):
+    appointment = add_appointment(db, kim, dr_lee, at(10))
+    appointment.complete()
+    assert appointment.status == "Completed"
+    with pytest.raises(ValueError):
+        appointment.cancel()  # Completed is final
+
+
+def test_find_overlap_partial_and_back_to_back(db, kim, dr_lee):
+    existing = add_appointment(db, kim, dr_lee, at(10), length=30)
+    assert dr_lee.appointments == [existing]
+    assert Appointment.find_overlap(dr_lee, at(10, 29), 30) == existing
+    assert Appointment.find_overlap(dr_lee, at(9, 31), 30) == existing
+    assert Appointment.find_overlap(dr_lee, at(9, 30), 30) is None
+    assert Appointment.find_overlap(dr_lee, at(10, 30), 30) is None
+
+
+def test_find_overlap_sees_a_long_visit_that_started_earlier(db, kim,
+                                                             dr_lee):
+    existing = add_appointment(db, kim, dr_lee, at(9), length=60)
+    assert Appointment.find_overlap(dr_lee, at(9, 59), 30) == existing
+
+
+def test_find_overlap_ignores_cancelled_and_other_doctors(db, kim, dr_lee,
+                                                          dr_han):
+    add_appointment(db, kim, dr_lee, at(11), status="Cancelled")
+    assert Appointment.find_overlap(dr_lee, at(11), 30) is None
+    add_appointment(db, kim, dr_han, at(12))
+    assert Appointment.find_overlap(dr_lee, at(12), 30) is None
+
+
+def test_find_patient_overlap_across_doctors(db, kim, park, dr_lee,
+                                             dr_han):
+    existing = add_appointment(db, kim, dr_lee, at(14))
+    assert Appointment.find_patient_overlap(kim, at(14, 15), 30) == existing
+    assert Appointment.find_patient_overlap(park, at(14), 30) is None

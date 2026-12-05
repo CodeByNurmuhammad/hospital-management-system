@@ -1,0 +1,12 @@
+# Database and secrets never go into Git (NFR-05)
+medicore.db
+*.db
+.env
+
+# Local tools
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
