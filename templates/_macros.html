@@ -1,0 +1,56 @@
+{# Small pieces shared by every page. #}
+
+{# A Lucide icon. It takes the text colour; the label next to it carries
+   the meaning, so screen readers skip the icon. #}
+{% macro icon(name, size="") -%}
+<span class="mc-icon{% if size %} mc-icon-{{ size }}{% endif %}" aria-hidden="true"
+      style="--mc-icon: url('{{ url_for('static', filename='icons/' ~ name ~ '.svg') }}')"></span>
+{%- endmacro %}
+
+{% macro logo(href=None) -%}
+{% set inner %}<img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+  <span class="mc-logo-name">Dong-Eui Community Clinic
+    <span class="mc-logo-ko" lang="ko">동의 커뮤니티 의원</span></span>{% endset %}
+{% if href %}<a class="mc-logo" href="{{ href }}">{{ inner }}</a>
+{% else %}<div class="mc-logo">{{ inner }}</div>{% endif %}
+{%- endmacro %}
+
+{# Flash messages: success, error or info (DESIGN.md §5). #}
+{% macro flashes() -%}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="mc-flash mc-flash-{{ category if category in ('success', 'error', 'info') else 'info' }}"
+     role="{{ 'alert' if category == 'error' else 'status' }}">
+  {{ icon('circle-alert' if category == 'error' else 'info') }}<span>{{ message }}</span>
+</div>
+{% endfor %}
+{%- endmacro %}
+
+{# One error for the whole form, e.g. "Username or password is wrong." #}
+{% macro form_error(error) -%}
+{% if error %}
+<div class="mc-flash mc-flash-error" role="alert">
+  {{ icon('circle-alert') }}<span>{{ error }}</span>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# A labelled input; a missing value is named under the field. #}
+{% macro field(f, autocomplete, extra_class="") -%}
+<div class="mb-4">
+  {{ f.label(class="form-label") }}
+  {{ f(class="form-control " ~ extra_class ~ (" is-invalid" if f.errors else ""),
+       autocomplete=autocomplete,
+       **({"aria-describedby": f.id ~ "-error"} if f.errors else {})) }}
+  {% if f.errors %}
+  <div class="mc-field-error" id="{{ f.id }}-error">{{ f.label.text }}: please fill this in.</div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# Logout is a small form, so it carries a CSRF token (NFR-03). #}
+{% macro logout_button(form_id="logout-form") -%}
+<form method="post" action="{{ url_for('auth.logout') }}" id="{{ form_id }}" class="d-inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-secondary">{{ icon('log-out', 'sm') }}Logout</button>
+</form>
+{%- endmacro %}

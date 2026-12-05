@@ -1,6 +1,161 @@
-"""AccessCheck: the @require_role(...) decorator and the rule that a
-patient sees only their own records (FR-02, FR-19). Built in US-01."""
+"""AccessCheck: log in, log out, who is logged in, and the checks that
+run before every request (FR-01, FR-02, FR-21, NFR-03).
+
+The session (a signed cookie, so it can't be changed in the browser)
+holds three things: the user's id, their role and the time of their last
+request ("last_seen", KST). Every "now" comes from clock.now_kst(), so
+the idle-logout tests can move the clock.
+
+Role checks: in Increments 1 to 3 each route checks its own role, e.g.
+``if access.current_role() != "Admin": abort(403)``. The @require_role
+decorator replaces those copies in Refactoring 2 at the end of
+Increment 3 (documentation Section 8.1, Figure 8.5).
+"""
+from datetime import datetime, timedelta
+
+from flask import current_app, flash, redirect, request, session, url_for
+
+from models import User, db
+from services import clock
+from services.staff import MIN_PASSWORD_LENGTH
+
+# The one message for every failed login, so the page never tells
+# whether the username exists or the account was deactivated.
+LOGIN_ERROR = "Username or password is wrong."
+
+# Each role's own first page.
+HOME_ENDPOINTS = {
+    "Admin": "dashboard.index",
+    "Receptionist": "patients.index",
+    "Doctor": "consultations.today",
+    "Patient": "portal.index",
+}
+
+# Pages anyone may open without logging in.
+OPEN_ENDPOINTS = {"auth.login", "static"}
+
+# The only pages a user with a temporary password may open (FR-21).
+PASSWORD_CHANGE_ENDPOINTS = {"auth.change_password", "auth.logout"}
+
+
+class AccessError(Exception):
+    """A login or password change was refused; the message says why."""
 
 
 class AccessCheck:
-    """Filled in by US-01."""
+    # --- log in / log out -------------------------------------------------
+
+    def login(self, username, password):
+        """Start a session for a valid, active account (FR-01).
+
+        Wrong password, unknown username and deactivated account all
+        raise the same AccessError (FR-04, Section 7.2).
+        """
+        user = User.query.filter_by(username=(username or "").strip()).first()
+        if user is None or not user.active or not user.check_password(
+                password or ""):
+            raise AccessError(LOGIN_ERROR)
+        session.clear()  # nothing from an earlier visitor survives
+        session["user_id"] = user.id
+        session["role"] = user.role
+        self._touch()
+        return user
+
+    def logout(self):
+        """End the session (FR-01)."""
+        session.clear()
+
+    # --- who is logged in -------------------------------------------------
+
+    def current_user(self):
+        """The logged-in User, or None."""
+        user_id = session.get("user_id")
+        if user_id is None:
+            return None
+        return db.session.get(User, user_id)
+
+    def current_role(self):
+        """'Admin', 'Receptionist', 'Doctor', 'Patient', or None."""
+        return session.get("role")
+
+    def home_url(self, role=None):
+        """The first page of a role (the login page if there is none)."""
+        endpoint = HOME_ENDPOINTS.get(role or self.current_role())
+        return url_for(endpoint or "auth.login")
+
+    def idle_limit(self, role):
+        """How long a session may stay idle: 2 minutes at the patient
+        kiosk, 15 minutes for staff (FR-01, NFR-03)."""
+        config = current_app.config
+        minutes = (config["KIOSK_IDLE_MINUTES"] if role == "Patient"
+                   else config["STAFF_IDLE_MINUTES"])
+        return timedelta(minutes=minutes)
+
+    # --- change password (FR-21) -----------------------------------------
+
+    def change_password(self, user, current, new, confirm):
+        """Check the rules, then store only the hash of the new password
+        and clear the first-login flag."""
+        if not user.check_password(current or ""):
+            raise AccessError("Current password: this is not your current "
+                              "password.")
+        if len(new or "") < MIN_PASSWORD_LENGTH:
+            raise AccessError(f"New password: use at least "
+                              f"{MIN_PASSWORD_LENGTH} characters.")
+        if new != confirm:
+            raise AccessError("Confirm password: the two new passwords are "
+                              "not the same.")
+        if new == current:
+            raise AccessError("New password: choose a password different "
+                              "from the current one.")
+        user.set_password(new)
+        db.session.commit()
+
+    # --- the checks before every request ---------------------------------
+
+    def check_request(self):
+        """Run before every request (registered by create_app).
+
+        Returns a redirect when the request may not go on, or None.
+        In order: logged in? still active? idle too long? must the
+        password still be changed? Then the idle clock restarts.
+        """
+        if request.endpoint in OPEN_ENDPOINTS:
+            return None
+
+        user = self.current_user()
+        if user is None or not user.active:
+            self.logout()
+            return redirect(url_for("auth.login"))
+
+        if self._idle_too_long(user.role):
+            self.logout()
+            flash("You were signed out because the screen was not used "
+                  "for a while. Please sign in again.", "info")
+            return redirect(url_for("auth.login"))
+
+        if (user.must_change_password
+                and request.endpoint not in PASSWORD_CHANGE_ENDPOINTS):
+            return redirect(url_for("auth.change_password"))
+
+        self._touch()
+        return None
+
+    def add_no_store(self, response):
+        """Shared kiosk: portal pages must not stay in the browser's
+        cache or history (decision 8)."""
+        if request.blueprint == "portal" or self.current_role() == "Patient":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    # --- helpers ----------------------------------------------------------
+
+    def _touch(self):
+        session["last_seen"] = clock.now_kst().isoformat()
+
+    def _idle_too_long(self, role):
+        last_seen = session.get("last_seen")
+        if last_seen is None:
+            return True
+        idle = clock.now_kst() - datetime.fromisoformat(last_seen)
+        return idle >= self.idle_limit(role)

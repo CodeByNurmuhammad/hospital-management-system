@@ -1,0 +1,24 @@
+{# Portal frame (DESIGN.md §3, §6): no sidebar, top bar + one column,
+   and the visible "Signs out in m:ss" chip of the kiosk. #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo, flashes, logout_button %}
+{% block body %}
+<header class="mc-portal-top">
+  {{ logo() }}
+  <div class="ms-auto d-flex align-items-center gap-3">
+    <span class="mc-chip" data-kiosk-timeout="{{ config['KIOSK_IDLE_MINUTES'] * 60 }}">
+      {{ icon('clock', 'sm') }}Signs out in <span data-kiosk-left>{{ config['KIOSK_IDLE_MINUTES'] }}:00</span>
+    </span>
+    <span>{{ current_user.name }}</span>
+    {{ logout_button() }}
+  </div>
+</header>
+<main class="mc-portal-main">
+  {{ flashes() }}
+  {% block content %}{% endblock %}
+  <p class="mc-portal-footer">This page is read-only.</p>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
+{% endblock %}

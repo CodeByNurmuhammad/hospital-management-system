@@ -1,0 +1,32 @@
+{# Staff app frame (DESIGN.md §3): sidebar 240px, top bar 64px. #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo, flashes, logout_button %}
+{% block body %}
+<div class="mc-app">
+  <nav class="mc-sidebar" aria-label="Main">
+    {{ logo(href=home_url()) }}
+    <div>
+      <div class="mc-nav-group">{{ current_user.role }}</div>
+      <div class="mc-nav">
+        <a href="{{ home_url() }}"{% if request.path == home_url() %} aria-current="page"{% endif %}>
+          {{ icon('house') }}{% block nav_home %}Home{% endblock %}</a>
+        <a href="{{ url_for('auth.change_password') }}"{% if request.endpoint == 'auth.change_password' %} aria-current="page"{% endif %}>
+          {{ icon('key-round') }}Change password</a>
+      </div>
+    </div>
+  </nav>
+  <header class="mc-topbar">
+    <span class="mc-topbar-clinic">Dong-Eui Community Clinic</span>
+    <span class="mc-topbar-time">{{ now_kst.strftime('%a') }} {{ now_kst.day }} {{ now_kst.strftime('%b %Y · %H:%M') }} KST</span>
+    <div class="mc-topbar-user">
+      <span class="mc-avatar" aria-hidden="true">{{ (current_user.name.split()|map('first')|join|upper)[:2] }}</span>
+      <span>{{ current_user.name }} <span class="mc-topbar-role">· {{ current_user.role }}</span></span>
+      {{ logout_button() }}
+    </div>
+  </header>
+  <main class="mc-content">
+    {{ flashes() }}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
