@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Dong-Eui Community Clinic">
+  <!-- MediCore logo (DESIGN.md §5): navy rounded square (radius 11/40),
+       white plus, small copper dot. Drawn for this project. -->
+  <rect width="40" height="40" rx="11" fill="#17325C"/>
+  <path d="M17 10h6v7h7v6h-7v7h-6v-7h-7v-6h7z" fill="#FFFFFF"/>
+  <circle cx="31" cy="31" r="3" fill="#C98A4B"/>
+</svg>
