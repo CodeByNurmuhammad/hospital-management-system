@@ -19,6 +19,10 @@ class AppointmentService:
         # models.
         self.db = db or default_db
 
+    def get(self, appointment_id):
+        """One appointment, or None."""
+        return self.db.session.get(Appointment, appointment_id)
+
     def todays_list(self, doctor, today):
         """The doctor's Booked appointments on the day today, sorted by
         time (FR-13, decision 1: Booked only)."""

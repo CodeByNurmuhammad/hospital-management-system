@@ -1,5 +1,6 @@
 {# Patient search (FR-07): Receptionist and Doctor. The first 50 results
-   are shown (decision 7). Only the Receptionist opens the details. #}
+   are shown (decision 7). The Receptionist opens the details; the
+   Doctor opens the history (US-09). #}
 {% extends "base_staff.html" %}
 {% from "_macros.html" import icon, flashes %}
 {% block title %}Patients{% endblock %}
@@ -31,7 +32,7 @@
       <thead>
         <tr><th scope="col">Patient no.</th><th scope="col">Name</th>
             <th scope="col" class="mc-num-col">Date of birth</th><th scope="col" class="mc-num-col">Phone</th>
-            {% if current_user.role == "Receptionist" %}<th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+            <th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th></tr>
       </thead>
       <tbody>
         {% for p in found %}
@@ -42,6 +43,8 @@
           <td class="mc-num-col">{{ p.phone }}</td>
           {% if current_user.role == "Receptionist" %}
           <td class="mc-actions"><a href="{{ url_for('patients.detail', patient_id=p.id) }}">View<span class="visually-hidden"> {{ p.name }}</span></a></td>
+          {% else %}
+          <td class="mc-actions"><a href="{{ url_for('consultations.history', patient_id=p.id) }}">History<span class="visually-hidden"> of {{ p.name }}</span></a></td>
           {% endif %}
         </tr>
         {% endfor %}

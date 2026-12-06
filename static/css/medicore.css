@@ -600,3 +600,21 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   height: 2px;
   background: var(--mc-copper);
 }
+
+/* --- History and record visit (US-09) ------------------------------- */
+.mc-visit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mc-space-4);
+  margin-bottom: var(--mc-space-3);
+}
+.mc-visit-head h3 { font-size: var(--mc-fs-lg); margin: 0; }
+.mc-record-card { max-width: 760px; }
+.mc-rx-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 88px;
+  gap: var(--mc-space-3);
+  margin-bottom: var(--mc-space-3);
+}
+.mc-rx-head { font-size: var(--mc-fs-xs); font-weight: 600; color: var(--mc-muted); margin-bottom: var(--mc-space-1); }

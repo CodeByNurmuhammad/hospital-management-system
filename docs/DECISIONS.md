@@ -114,7 +114,7 @@ followed everywhere in the code and the tests.
 35. **Who may do what with patients (Section 3.2):** search is open to
     the Receptionist and the Doctor (FR-07); viewing and editing the
     personal details is Receptionist only (FR-08). The Doctor's list has
-    no details link; the Doctor reads a patient's history from US-09.
+    no details link; from US-09 it links to the patient's history.
 36. **Search (FR-07):** the text is matched anywhere in the name (any
     case) or the phone; a phone typed without dashes also matches. % and
     _ match themselves. Results are sorted by name, the first 50 are shown
@@ -197,3 +197,29 @@ followed everywhere in the code and the tests.
 51. **One timeline for two pages:** `templates/_timeline.html` and
     `day_timeline(day, appointments, doctors)` are shared by the day page
     (all active doctors) and the Today page (the doctor alone).
+52. **`ConsultationService` holds the FR-15 rules from the start** (US-09),
+    as the handoff names `record_visit(doctor, appointment, today)`;
+    Refactoring 1 is only about the booking and cancel rules.
+    `routes/consultations.py` never imports models.
+53. **Who may record a visit (FR-15, A6):** another doctor's appointment
+    answers HTTP 403, because the permission matrix allows recording only
+    for the doctor's own appointments; the service refuses it too, as a
+    second guard. Another date ("A visit is recorded on its own date
+    (...)") and a Completed or Cancelled appointment ("This appointment is
+    <status> and can't be recorded.") send the doctor back to Today with
+    the reason. A visit may be recorded at any time on its date.
+54. **The record-visit form:** diagnosis is required (1 to 1,000
+    characters), notes are optional (at most 2,000). There are 5
+    prescription rows (medicine, dose, days); empty rows are skipped, so a
+    visit may have no prescription. In a used row every field is needed:
+    medicine and dose at most 100 characters (the column sizes), days a
+    whole number from 1 to 365. Every wrong field is named at once. The
+    consultation, its prescriptions and the Completed status are saved in
+    one transaction.
+55. **History page (FR-14):** Doctor only, for any patient, newest first
+    (by appointment start). Each consultation shows date and time, doctor,
+    diagnosis, notes and prescription lines. It opens from the Today list
+    and from the Doctor's patient search. Besides `consult.html` (the Today
+    page), the consultation pages are `history.html` and
+    `record_visit.html`, like `appointments_day.html` and
+    `cancel_confirm.html` next to `booking.html`.

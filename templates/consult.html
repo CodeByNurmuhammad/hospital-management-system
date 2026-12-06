@@ -1,6 +1,7 @@
 {# The doctor's Today page (US-08, FR-13): only their own Booked visits
    of today, sorted by time (decision 1), as a one-column timeline and a
-   table. US-09 adds the history and "Record visit" links. #}
+   table, with links to the patient's history and "Record visit"
+   (US-09). #}
 {% extends "base_staff.html" %}
 {% set day_text = day.strftime('%a') ~ " " ~ day.day ~ " " ~ day.strftime('%b %Y') %}
 {% block title %}Today{% endblock %}
@@ -21,7 +22,8 @@
     <caption class="visually-hidden">Your appointments today</caption>
     <thead>
       <tr><th scope="col" class="mc-num-col">Time</th><th scope="col">Patient no.</th>
-          <th scope="col">Patient</th><th scope="col" class="mc-num-col">Length</th></tr>
+          <th scope="col">Patient</th><th scope="col" class="mc-num-col">Length</th>
+          <th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th></tr>
     </thead>
     <tbody>
       {% for a in visits %}
@@ -30,6 +32,10 @@
         <td class="mc-mono">{{ a.patient.patient_number }}</td>
         <td>{{ a.patient.name }}</td>
         <td class="mc-num-col">{{ a.length }} min</td>
+        <td class="mc-actions">
+          <a href="{{ url_for('consultations.history', patient_id=a.patient.id) }}">History<span class="visually-hidden"> of {{ a.patient.name }}</span></a>
+          <a class="btn btn-primary btn-sm ms-3" href="{{ url_for('consultations.record', appointment_id=a.id) }}">Record visit<span class="visually-hidden"> of {{ a.patient.name }}</span></a>
+        </td>
       </tr>
       {% endfor %}
     </tbody>

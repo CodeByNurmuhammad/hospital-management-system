@@ -1,0 +1,41 @@
+{# A patient's history for the doctor (US-09, FR-14): every
+   consultation, newest first, with its prescription lines. Any doctor
+   may read any patient's history (Section 3.2). #}
+{% extends "base_staff.html" %}
+{% block title %}History {{ patient.name }}{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1 mc-mono">{{ patient.patient_number }}</p>
+    <h1>{{ patient.name }}</h1>
+  </div>
+  <p class="mc-muted mb-0">Born <span class="mc-num">{{ patient.birth_date.isoformat() }}</span></p>
+</div>
+<h2 class="mb-3">History</h2>
+{% for visit in visits %}
+{% set a = visit.appointment %}
+<article class="mc-card mc-visit mb-3">
+  <header class="mc-visit-head">
+    <h3 class="mc-num">{{ a.start.strftime('%a') }} {{ a.start.day }} {{ a.start.strftime('%b %Y · %H:%M') }}</h3>
+    <span class="mc-muted">{{ a.doctor.name }} · {{ a.doctor.specialty }}</span>
+  </header>
+  <dl class="mc-details">
+    <dt>Diagnosis</dt><dd>{{ visit.diagnosis }}</dd>
+    <dt>Notes</dt><dd>{{ visit.notes or "None" }}</dd>
+    <dt>Prescription</dt>
+    <dd>
+      {% if visit.prescriptions %}
+      <ul class="mb-0 ps-3">
+        {% for p in visit.prescriptions %}
+        <li>{{ p.medicine }}, {{ p.dose }}, <span class="mc-num">{{ p.days }}</span> day{{ '' if p.days == 1 else 's' }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}None{% endif %}
+    </dd>
+  </dl>
+</article>
+{% else %}
+<div class="mc-card"><p class="mb-0" role="status">No consultations yet.</p></div>
+{% endfor %}
+<p class="mt-4"><a class="btn btn-quiet" href="{{ url_for('consultations.today') }}">Back to today</a></p>
+{% endblock %}
