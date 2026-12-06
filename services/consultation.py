@@ -31,6 +31,18 @@ class ConsultationService:
         may read any patient's history (Section 3.2)."""
         return patient.history()
 
+    def current_prescriptions(self, patient, today):
+        """The patient's medicines still running today, as (prescription,
+        day) pairs: day 1 is the visit day, so "Day 3 of 5" (US-11,
+        decision 3). Newest visit first."""
+        current = []
+        for consultation in patient.history():
+            first_day = consultation.appointment.start.date()
+            for line in consultation.prescriptions:
+                if line.is_current(today):
+                    current.append((line, (today - first_day).days + 1))
+        return current
+
     def check_can_record(self, doctor, appointment, today):
         """Raise ConsultationError unless the doctor may record this visit
         now: their own appointment, on its date, while it is Booked

@@ -250,3 +250,17 @@ followed everywhere in the code and the tests.
     cancelling (DESIGN.md §5). A Paid bill shows no forms ("This bill is
     Paid and final."); trying anyway gives "A Paid bill can't be changed."
     or "This bill is already Paid." (A6).
+60. **Portal and FR-19:** the portal is one read-only page at `/portal/`.
+    It takes the patient from the session (`PatientService.for_user`),
+    never from the URL, so no address can point at another patient;
+    query strings are ignored. Every staff URL that carries a patient,
+    appointment or bill ID answers 403 to a Patient (`@require_role`), and
+    the portal itself accepts only GET (any other method gives 405). It
+    shows Booked appointments from now on (the first one in the navy
+    band), medicines still running today with "Day n of m" (decision 3),
+    bills with their pills, and past visits newest first. A Patient
+    login without patient details sees the empty page.
+61. **Portal photo:** none for now (the user's choice). The photo slot is
+    a plain navy panel, so the page looks finished; the photo is chosen
+    from Unsplash at the end of the project and set as that panel's
+    background. Nothing was downloaded.

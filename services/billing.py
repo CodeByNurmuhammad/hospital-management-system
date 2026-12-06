@@ -6,7 +6,7 @@ import re
 
 from sqlalchemy.exc import IntegrityError
 
-from models import Bill
+from models import Appointment, Bill
 from models import db as default_db
 from services import clock
 
@@ -90,3 +90,10 @@ class BillingService:
     def get(self, bill_id):
         """One bill, or None."""
         return self.db.session.get(Bill, bill_id)
+
+    def bills_for(self, patient):
+        """The patient's bills, newest visit first (US-11 portal)."""
+        return (Bill.query.join(Appointment)
+                .filter(Appointment.patient_id == patient.id)
+                .order_by(Appointment.start.desc())
+                .all())

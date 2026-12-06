@@ -116,3 +116,13 @@ class AppointmentService:
                         Appointment.start < first + timedelta(days=1))
                 .order_by(Appointment.start)
                 .all())
+
+    def upcoming(self, patient, now):
+        """The patient's Booked appointments from now on, soonest first
+        (US-11 portal)."""
+        return (Appointment.query
+                .filter(Appointment.patient_id == patient.id,
+                        Appointment.status == "Booked",
+                        Appointment.start >= now)
+                .order_by(Appointment.start)
+                .all())
