@@ -46,10 +46,11 @@ followed everywhere in the code and the tests.
 
 ## Added in Increment 1 (US-01)
 
-17. **Role checks until Refactoring 2:** each route checks its own role
-    (`if access.current_role() != "Admin": abort(403)`). The
-    `@require_role` decorator replaces these copies in Refactoring 2 at the
-    end of Increment 3 (Section 8.1, Figure 8.5), in its own commit.
+17. **Role checks:** every page route names its role with
+    `@require_role("Admin")` from `services/access.py`; any other role
+    gets HTTP 403. In Increments 1 to 3 each route copied its own check
+    (`if access.current_role() != "Admin": abort(403)`); Refactoring 2
+    replaced the copies in its own commit (Section 8.1, Figure 8.5).
 18. **Placeholder first pages** sit in the blueprint that will own the real
     page, so later stories replace them in place: `/dashboard/` (Admin,
     US-12), `/patients/` (Receptionist, US-04), `/consultations/today`
@@ -162,12 +163,9 @@ followed everywhere in the code and the tests.
     test_concurrent_overlapping_bookings fails (both bookings saved).
     The past-time and working-hours rules of FR-11, which none of the 7
     tests covers, got their own red and green pair.
-45. **Temporary layering exception:** until Refactoring 1,
-    `routes/appointments.py` imports `models` because the booking rules
-    sit in the route (Section 8.1, the "before" code). The same holds for
-    cancelling and the day list (US-07); Refactoring 1 moves both into
-    AppointmentService. The layering test that forbids this is switched
-    on after both refactorings.
+45. *(Removed at the end of Increment 3. It allowed
+    `routes/appointments.py` to import models until Refactoring 1; the
+    number stays so that 46 to 55 keep theirs.)*
 46. **Cancelling (US-07, FR-12):** the Receptionist opens the day page,
     clicks "Cancel" on a Booked visit, and confirms on a page of its own
     with the red "Cancel appointment" button (the only Danger button,
@@ -223,3 +221,12 @@ followed everywhere in the code and the tests.
     page), the consultation pages are `history.html` and
     `record_visit.html`, like `appointments_day.html` and
     `cancel_confirm.html` next to `booking.html`.
+56. **Layering test (NFR-07), on from the end of Increment 3:**
+    `test_no_file_in_routes_imports_from_models` (in `test_auth.py`, with
+    the role tests) reads every file in `routes/` and fails on any import
+    of `models`, also inside a function. CI runs it on every push. Routes
+    reach data only through services; `routes/timeline.py` is a view
+    helper without model imports, so no route imports another route.
+    The login, logout, change-password and home routes have no
+    `@require_role`: they are for any logged-in user (login for anyone),
+    and they keep their own "not logged in -> login page" check.
