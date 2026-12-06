@@ -2,14 +2,20 @@
 The 7 US-06 tests are written test-first in Increment 3. Increment 0
 adds tests for the clock, the SQLite set-up and the Appointment and
 Doctor model methods."""
-from datetime import datetime, timedelta, timezone
+import contextvars
+import threading
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import event
 
+from app import create_app
+from config import TestConfig
 from models import Appointment
+from models import db as _db
 from services import clock
-from seed_fake_data import add_appointment
+from seed_fake_data import (add_appointment, add_doctor, add_patient,
+                            add_user)
 
 MON = datetime(2026, 12, 7)  # a Monday
 
@@ -194,3 +200,64 @@ def test_accepts_other_doctor_same_time(desk, db, dr_lee, dr_han, kim,
     book(desk, kim, dr_lee, tomorrow_at(10))
     assert book(desk, park, dr_han, tomorrow_at(10)).status_code == 302
     assert [a.patient for a in booked(dr_han)] == [park]
+
+
+@pytest.fixture
+def file_app(tmp_path, fixed_now):
+    """An app on a temporary database FILE (decision 9): two connections
+    to one :memory: database are not possible, so the lock can only be
+    tested with a real file."""
+    class FileConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'booking.db'}"
+
+    app = create_app(FileConfig)
+    yield app
+    with app.app_context():
+        _db.engine.dispose()
+
+
+def test_concurrent_overlapping_bookings(file_app):
+    """5. Two receptionists submit overlapping bookings with Dr. Lee at
+    the same moment; exactly one is accepted (FR-10, Section 5.2)."""
+    with file_app.app_context():
+        lee = add_doctor(_db, "Lee Jun-ho")
+        kim = add_patient(_db, "Kim Min-jun", date(1990, 3, 14),
+                          "010-1234-5678")
+        park = add_patient(_db, "Park Seo-yeon", date(1985, 7, 2),
+                           "010-2222-3333")
+        for username in ("desk.one", "desk.two"):
+            add_user(_db, username, "Test Receptionist", "Receptionist",
+                     password="Fake-pass-99", must_change_password=False)
+        _db.session.commit()
+        forms = [{"patient": p.patient_number, "doctor": lee.id,
+                  "date": tomorrow_at(10).date().isoformat(),
+                  "time": t, "length": 30}
+                 for p, t in ((kim, "10:00"), (park, "10:15"))]
+
+    clients = []
+    for username in ("desk.one", "desk.two"):
+        client = file_app.test_client()
+        client.post("/login", data={"username": username,
+                                    "password": "Fake-pass-99"})
+        clients.append(client)
+
+    together = threading.Barrier(2)
+    status_codes = [None, None]
+
+    def submit(i):
+        together.wait()  # both posts leave at the same moment
+        response = clients[i].post("/appointments/new", data=forms[i])
+        status_codes[i] = response.status_code
+
+    # Each thread gets an empty context, so it gets its own app context
+    # and its own database session, like two requests on the server.
+    threads = [threading.Thread(target=contextvars.Context().run,
+                                args=(submit, i)) for i in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+
+    with file_app.app_context():
+        assert len(booked()) == 1
+    assert sorted(status_codes) == [200, 302]  # one refused, one saved
