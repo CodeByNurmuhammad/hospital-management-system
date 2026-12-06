@@ -6,7 +6,7 @@ from flask import (Blueprint, abort, flash, redirect, render_template,
 from flask_wtf import FlaskForm
 from wtforms import StringField, TextAreaField
 
-from routes.appointments import day_timeline
+from routes.timeline import day_timeline
 from services import clock
 from services.access import AccessCheck
 from services.booking import AppointmentService
