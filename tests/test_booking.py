@@ -271,3 +271,24 @@ def test_rejects_patient_overlap_two_doctors(desk, db, dr_lee, dr_han,
     response = book(desk, kim, dr_lee, tomorrow_at(10, 15))
     assert "Patient already booked" in response.get_data(as_text=True)
     assert [a.doctor for a in booked(patient=kim)] == [dr_han]
+
+
+@pytest.mark.parametrize("day, reason", [
+    (date(2026, 12, 12), "Closed on Saturday and Sunday"),  # Saturday
+    (date(2026, 12, 13), "Closed on Saturday and Sunday"),  # Sunday
+    (NOW.date() + timedelta(days=61), "More than 60 days ahead"),  # Tue
+])
+def test_rejects_weekend_and_beyond_60_days(desk, db, dr_lee, kim, day,
+                                            reason):
+    """7. A Saturday, a Sunday and a start 61 calendar days ahead are
+    rejected with the reason; the next Monday and exactly 60 days ahead
+    are accepted (FR-11, decision 2)."""
+    start = datetime.combine(day, tomorrow_at(10).time())
+    response = book(desk, kim, dr_lee, start)
+    assert reason in response.get_data(as_text=True)
+    assert booked() == []
+    for ok_day in (date(2026, 12, 14), NOW.date() + timedelta(days=60)):
+        ok_start = datetime.combine(ok_day, tomorrow_at(10).time())
+        assert book(desk, kim, dr_lee, ok_start).status_code == 302
+    assert [a.start.date() for a in booked()] == [
+        date(2026, 12, 14), date(2027, 2, 8)]
