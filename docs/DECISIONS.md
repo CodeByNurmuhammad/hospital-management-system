@@ -230,3 +230,23 @@ followed everywhere in the code and the tests.
     The login, logout, change-password and home routes have no
     `@require_role`: they are for any logged-in user (login for anyone),
     and they keep their own "not logged in -> login page" check.
+
+## Added in Increment 4
+
+57. **Billing (US-10, FR-16, FR-17):** the rules live in `BillingService`.
+    A Completed row on the Receptionist's day page links to "Create bill",
+    or to its bill with the status pill. Only a Completed appointment can
+    be billed. Opening "Create bill" for an appointment that already has
+    one goes to that bill; the service also refuses a second bill, and
+    the unique `appointment_id` column is the last guard.
+58. **The amount (A3):** whole won, typed as digits with or without
+    thousands commas (`45000` or `45,000`), from 1 to 10,000,000. Spaces
+    inside, decimals, signs, `₩` or wrongly placed commas are refused with
+    "Amount: use a whole number of won from 1 to 10,000,000." Amounts are
+    shown as "45,000 KRW".
+59. **Mark paid** saves `clock.today_kst()` as the payment date (decision
+    16). It is one button without a confirmation page, because it is the
+    normal end of checkout; the Danger button stays reserved for
+    cancelling (DESIGN.md §5). A Paid bill shows no forms ("This bill is
+    Paid and final."); trying anyway gives "A Paid bill can't be changed."
+    or "This bill is already Paid." (A6).

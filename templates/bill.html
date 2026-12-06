@@ -1,1 +1,60 @@
-{# bill.html: built in a later user story (see PROGRESS.md). #}
+{# A bill (US-10, FR-16, FR-17), Receptionist only. Without a bill: the
+   form that creates it. Unpaid: change the amount or mark it paid.
+   Paid: final, nothing can be changed (no refunds, A3). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import form_error %}
+{% set a = appointment %}
+{% block title %}Bill{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1 mc-num">{{ a.start.strftime('%a') }} {{ a.start.day }} {{ a.start.strftime('%b %Y') }}, {{ a.start.strftime('%H:%M') }}–{{ a.end.strftime('%H:%M') }}</p>
+    <h1>{{ "Bill" if bill else "Create bill" }}: {{ a.patient.name }}</h1>
+  </div>
+  {% if bill %}<span class="mc-pill mc-status-{{ bill.status|lower }}">{{ bill.status }}</span>{% endif %}
+</div>
+<div class="mc-card mc-form-card">
+  {{ form_error(error) }}
+  <dl class="mc-details">
+    <dt>Patient</dt><dd><span class="mc-mono">{{ a.patient.patient_number }}</span> {{ a.patient.name }}</dd>
+    <dt>Doctor</dt><dd>{{ a.doctor.name }}</dd>
+    {% if bill %}
+    <dt>Amount</dt><dd class="mc-amount">{{ "{:,}".format(bill.amount) }} KRW</dd>
+    {% if bill.status == "Paid" %}<dt>Paid on</dt><dd class="mc-num">{{ bill.paid_date.isoformat() }}</dd>{% endif %}
+    {% endif %}
+  </dl>
+
+  {% if not bill %}
+  <form method="post" action="{{ url_for('billing.create', appointment_id=a.id) }}" class="mt-4" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="mc-amount-form">
+      <div>
+        {{ form.amount.label(class="form-label") }}
+        {{ form.amount(class="form-control mc-num", inputmode="numeric", autocomplete="off", placeholder="45,000") }}
+      </div>
+      <button type="submit" class="btn btn-primary">Save bill</button>
+    </div>
+    <div class="form-text">Whole won from 1 to 10,000,000. The bill starts as Unpaid.</div>
+  </form>
+  {% elif bill.status == "Unpaid" %}
+  <form method="post" action="{{ url_for('billing.change_amount', bill_id=bill.id) }}" class="mt-4" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="mc-amount-form">
+      <div>
+        {{ form.amount.label(class="form-label") }}
+        {{ form.amount(class="form-control mc-num", inputmode="numeric", autocomplete="off") }}
+      </div>
+      <button type="submit" class="btn btn-secondary">Change amount</button>
+    </div>
+  </form>
+  <form method="post" action="{{ url_for('billing.pay', bill_id=bill.id) }}" class="mt-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Mark paid</button>
+    <span class="form-text ms-2">Saves today as the payment date. A Paid bill can't be changed.</span>
+  </form>
+  {% else %}
+  <p class="mt-4 mb-0 mc-muted">This bill is Paid and final.</p>
+  {% endif %}
+</div>
+<p class="mt-4"><a class="btn btn-quiet" href="{{ back }}">Back to appointments</a></p>
+{% endblock %}

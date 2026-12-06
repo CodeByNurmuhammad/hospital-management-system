@@ -539,6 +539,8 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-status-booked { color: var(--mc-booked); background: var(--mc-booked-bg); }
 .mc-status-completed { color: var(--mc-completed); background: var(--mc-completed-bg); }
 .mc-status-cancelled { color: var(--mc-cancelled); background: var(--mc-cancelled-bg); }
+.mc-status-unpaid { color: var(--mc-unpaid); background: var(--mc-unpaid-bg); }
+.mc-status-paid { color: var(--mc-paid); background: var(--mc-paid-bg); }
 .btn-danger-outline {
   --bs-btn-bg: var(--mc-surface);
   --bs-btn-border-color: var(--mc-error);
@@ -618,3 +620,8 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   margin-bottom: var(--mc-space-3);
 }
 .mc-rx-head { font-size: var(--mc-fs-xs); font-weight: 600; color: var(--mc-muted); margin-bottom: var(--mc-space-1); }
+
+/* --- Bill (US-10) --------------------------------------------------- */
+.mc-amount { font-size: var(--mc-fs-h1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-amount-form { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
+.mc-amount-form .form-control { max-width: 220px; text-align: right; }
