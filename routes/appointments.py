@@ -13,13 +13,12 @@ from wtforms.validators import InputRequired
 
 from routes.timeline import day_timeline
 from services import clock
-from services.access import AccessCheck
+from services.access import require_role
 from services.booking import LENGTHS, AppointmentService, BookingError
 from services.patients import PatientService
 from services.staff import StaffService
 
 bp = Blueprint("appointments", __name__, url_prefix="/appointments")
-access = AccessCheck()
 appointments = AppointmentService()
 patients = PatientService()
 staff = StaffService()
@@ -37,10 +36,9 @@ class BookingForm(FlaskForm):
 
 
 @bp.route("/new", methods=["GET", "POST"])
+@require_role("Receptionist")
 def book():
     """US-06: book a patient with a doctor (FR-09 to FR-11)."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     doctors = staff.list_doctors()
     form = BookingForm()
     form.doctor.choices = [SelectChoice(d.id, f"{d.name} ({d.specialty})")
@@ -69,11 +67,10 @@ def book():
 
 
 @bp.get("/")
+@require_role("Receptionist")
 def day():
     """US-07: one day's appointments, as a timeline and a table with a
     Cancel link on each Booked visit (FR-12)."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     shown = day_from(request.args.get("date"))
     visits = appointments.day_list(shown)
     return render_template(
@@ -85,11 +82,10 @@ def day():
 
 
 @bp.route("/<int:appointment_id>/cancel", methods=["GET", "POST"])
+@require_role("Receptionist")
 def cancel(appointment_id):
     """US-07: cancel a Booked appointment, also a past one (a no-show);
     the time is free again (FR-12). GET asks first, POST cancels."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     appointment = appointments.get(appointment_id) or abort(404)
     back = url_for("appointments.day",
                    date=appointment.start.date().isoformat())

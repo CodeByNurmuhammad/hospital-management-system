@@ -8,7 +8,7 @@ from wtforms import StringField, TextAreaField
 
 from routes.timeline import day_timeline
 from services import clock
-from services.access import AccessCheck
+from services.access import AccessCheck, require_role
 from services.booking import AppointmentService
 from services.consultation import (PRESCRIPTION_ROWS, ConsultationError,
                                    ConsultationService)
@@ -38,11 +38,10 @@ for _n in range(1, PRESCRIPTION_ROWS + 1):
 
 
 @bp.get("/today")
+@require_role("Doctor")
 def today():
     """US-08: the doctor's own Booked appointments for today, sorted by
     time (FR-13)."""
-    if access.current_role() != "Doctor":
-        abort(403)
     doctor = staff.doctor_for(access.current_user())
     day = clock.today_kst()
     visits = appointments.todays_list(doctor, day)
@@ -53,21 +52,19 @@ def today():
 
 
 @bp.get("/patients/<int:patient_id>/history")
+@require_role("Doctor")
 def history(patient_id):
     """US-09: any patient's consultations, newest first (FR-14)."""
-    if access.current_role() != "Doctor":
-        abort(403)
     patient = patients.get(patient_id) or abort(404)
     return render_template("history.html", patient=patient,
                            visits=consultations.history(patient))
 
 
 @bp.route("/<int:appointment_id>/record", methods=["GET", "POST"])
+@require_role("Doctor")
 def record(appointment_id):
     """US-09: record diagnosis, notes and prescription for the doctor's
     own Booked appointment today; it becomes Completed (FR-15)."""
-    if access.current_role() != "Doctor":
-        abort(403)
     appointment = appointments.get(appointment_id) or abort(404)
     doctor = staff.doctor_for(access.current_user())
     if doctor is None or appointment.doctor_id != doctor.id:

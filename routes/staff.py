@@ -7,7 +7,7 @@ from flask_wtf import FlaskForm
 from wtforms import SelectChoice, SelectField, StringField, TimeField
 from wtforms.validators import DataRequired
 
-from services.access import AccessCheck
+from services.access import AccessCheck, require_role
 from services.staff import StaffError, StaffService
 
 bp = Blueprint("staff", __name__, url_prefix="/staff")
@@ -34,18 +34,16 @@ class DoctorForm(FlaskForm):
 
 
 @bp.get("/doctors")
+@require_role("Admin")
 def doctors():
-    if access.current_role() != "Admin":
-        abort(403)
     return render_template("staff/doctors.html",
                            doctors=staff.list_doctors())
 
 
 @bp.route("/doctors/new", methods=["GET", "POST"])
+@require_role("Admin")
 def add_doctor():
     """FR-03: the doctor and their login in one form."""
-    if access.current_role() != "Admin":
-        abort(403)
     form = DoctorForm()
     errors = {}
     if form.validate_on_submit():
@@ -76,18 +74,16 @@ class StaffForm(FlaskForm):
 
 
 @bp.get("/accounts")
+@require_role("Admin")
 def accounts():
     """US-03: every staff account, with Deactivate (FR-04)."""
-    if access.current_role() != "Admin":
-        abort(403)
     return render_template("staff/accounts.html", accounts=staff.list_staff())
 
 
 @bp.route("/accounts/new", methods=["GET", "POST"])
+@require_role("Admin")
 def add_account():
     """US-03: a Receptionist or Admin account with a temporary password."""
-    if access.current_role() != "Admin":
-        abort(403)
     form = StaffForm()
     errors = {}
     if form.validate_on_submit():
@@ -106,10 +102,9 @@ def add_account():
 
 
 @bp.post("/accounts/<int:user_id>/deactivate")
+@require_role("Admin")
 def deactivate(user_id):
     """US-03: a deactivated account can't log in (FR-04)."""
-    if access.current_role() != "Admin":
-        abort(403)
     user = staff.get_staff(user_id) or abort(404)
     try:
         staff.deactivate(user, by=access.current_user())
@@ -122,7 +117,6 @@ def deactivate(user_id):
 
 
 @bp.get("/")
+@require_role("Admin")
 def index():
-    if access.current_role() != "Admin":
-        abort(403)
     return redirect(url_for("staff.doctors"))
