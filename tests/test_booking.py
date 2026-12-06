@@ -4,6 +4,7 @@ adds tests for the clock, the SQLite set-up and the Appointment and
 Doctor model methods."""
 import contextvars
 import threading
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -11,11 +12,11 @@ from sqlalchemy import event
 
 from app import create_app
 from config import TestConfig
-from models import Appointment
+from models import Appointment, Patient
 from models import db as _db
 from services import clock
 from seed_fake_data import (add_appointment, add_doctor, add_patient,
-                            add_user)
+                            add_user, seed_patients)
 
 MON = datetime(2026, 12, 7)  # a Monday
 
@@ -337,3 +338,87 @@ def test_rejects_outside_working_hours(desk, db, dr_lee, kim, hour, minute,
         assert "Outside working hours" in response.get_data(as_text=True)
         assert "09:00–17:00" in response.get_data(as_text=True)
         assert booked() == []
+
+
+# --- US-06: the other acceptance criteria and the role check ------------
+
+def test_free_slot_is_saved_as_booked(desk, db, dr_lee, kim):
+    """Given a free slot inside working hours, when the Receptionist books
+    it, then the appointment is saved as Booked (US-06, FR-09)."""
+    response = book(desk, kim, dr_lee, tomorrow_at(11, 15), length=45)
+    assert response.headers["Location"].endswith("/appointments/new")
+    page = desk.get(response.headers["Location"]).get_data(as_text=True)
+    assert ("Booked: Kim Min-jun with Lee Jun-ho, Fri 11 Dec 2026, "
+            "11:15–12:00.") in page
+    [appointment] = booked()
+    assert (appointment.patient, appointment.doctor, appointment.start,
+            appointment.length, appointment.status) == (
+        kim, dr_lee, tomorrow_at(11, 15), 45, "Booked")
+
+
+def test_booking_page_lists_active_doctors_and_fills_patient(desk, db,
+                                                             dr_lee, dr_han,
+                                                             kim):
+    """The doctor list is the booking list of US-02 (active doctors
+    only), and the patient page's link fills in the patient number."""
+    dr_han.user.active = False
+    db.session.commit()
+    page = desk.get(f"/appointments/new?patient={kim.patient_number}"
+                    ).get_data(as_text=True)
+    assert "Lee Jun-ho (Family medicine)" in page
+    assert "Han Mi-rae" not in page
+    assert f'value="{kim.patient_number}"' in page
+    detail = desk.get(f"/patients/{kim.id}").get_data(as_text=True)
+    assert f"/appointments/new?patient={kim.patient_number}" in detail
+
+
+def test_rejects_unknown_patient_other_length_and_inactive_doctor(
+        desk, db, dr_lee, dr_han, kim):
+    response = desk.post("/appointments/new", data={
+        "patient": "P09999", "doctor": dr_lee.id,
+        "date": "2026-12-11", "time": "10:00", "length": 30})
+    assert ("Patient number: no patient has this number."
+            in response.get_data(as_text=True))
+    # Only 30, 45 or 60 minutes (A2), and only doctors on the list.
+    assert book(desk, kim, dr_lee, tomorrow_at(10), 20).status_code == 200
+    dr_han.user.active = False
+    db.session.commit()
+    response = book(desk, kim, dr_han, tomorrow_at(10))
+    assert ("Doctor: choose a doctor from the list."
+            in response.get_data(as_text=True))
+    assert booked() == []
+
+
+def test_patient_number_may_be_typed_in_small_letters(desk, db, dr_lee,
+                                                      kim):
+    response = desk.post("/appointments/new", data={
+        "patient": " p00001 ", "doctor": dr_lee.id,
+        "date": "2026-12-11", "time": "10:00", "length": 30})
+    assert response.status_code == 302
+    assert [a.patient for a in booked()] == [kim]
+
+
+@pytest.mark.parametrize("role", ["Admin", "Doctor", "Patient"])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_booking_returns_403_for_other_roles(fixed_now, sign_in, db, dr_lee,
+                                             kim, role, method):
+    """Only the Receptionist books (Section 3.2, FR-02)."""
+    client = sign_in(role)
+    response = getattr(client, method)("/appointments/new", data={
+        "patient": kim.patient_number, "doctor": dr_lee.id,
+        "date": "2026-12-11", "time": "10:00", "length": 30})
+    assert response.status_code == 403
+    assert booked() == []
+
+
+def test_booking_takes_at_most_2_seconds_with_5000_patients(desk, db,
+                                                            dr_lee):
+    """NFR-06: one timed booking with the 5,000-patient seed."""
+    seed_patients(db, count=5000)
+    db.session.commit()
+    patient = Patient.query.order_by(Patient.id.desc()).first()  # last
+    started = time.perf_counter()
+    response = book(desk, patient, dr_lee, tomorrow_at(10))
+    elapsed = time.perf_counter() - started
+    assert response.status_code == 302
+    assert elapsed <= 2.0, f"booking took {elapsed:.2f} s"
