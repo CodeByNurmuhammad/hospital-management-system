@@ -1,0 +1,42 @@
+{# Printed welcome slip (DESIGN.md §6): A6, logo, patient number and
+   temporary password in monospace boxes, three numbered steps and a
+   "keep this private" box. Shown once (decision 28); printing hides the
+   app frame. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon, logo %}
+{% block title %}Welcome slip {{ patient.patient_number }}{% endblock %}
+{% block content %}
+<div class="mc-flash mc-flash-success mc-no-print" role="status">
+  {{ icon('info') }}<span>{{ patient.name }} is registered as
+  <span class="mc-mono">{{ patient.patient_number }}</span>. Print the slip and give it to the patient.</span>
+</div>
+<div class="mc-no-print d-flex gap-3 mb-4">
+  <button type="button" class="btn btn-primary" data-print>{{ icon('printer', 'sm') }}Print slip</button>
+  <a class="btn btn-secondary" href="{{ url_for('patients.index') }}">Done</a>
+</div>
+
+<article class="mc-slip" aria-label="Welcome slip">
+  {{ logo() }}
+  <h2 class="mt-4">Welcome, {{ patient.name }}</h2>
+  <p class="mc-muted">Use these at the patient kiosk in the waiting area.</p>
+  <dl class="mc-secret-list">
+    <dt>Patient number</dt>
+    <dd class="mc-secret mc-mono">{{ patient.patient_number }}</dd>
+    <dt>Temporary password</dt>
+    <dd class="mc-secret mc-mono">{{ password }}</dd>
+  </dl>
+  <ol class="mc-slip-steps">
+    <li>At the kiosk, type your patient number and this temporary password.</li>
+    <li>Choose your own password of at least 8 characters.</li>
+    <li>See your appointments, medicines and bills.</li>
+  </ol>
+  <div class="mc-info">
+    {{ icon('lock') }}
+    <div><strong>Keep this private.</strong> Anyone with this slip can see
+      your records until you change the password.</div>
+  </div>
+</article>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/print.js') }}"></script>
+{% endblock %}

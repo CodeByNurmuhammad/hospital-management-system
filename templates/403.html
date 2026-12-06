@@ -1,0 +1,16 @@
+{# Access denied (FR-02, NFR-04): plain card, error colours on the
+   title, one "Back to home" button (DESIGN.md §6). #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo %}
+{% block title %}Access denied{% endblock %}
+{% block body %}
+<main class="mc-single mc-403">
+  {{ logo() }}
+  <div class="mc-card">
+    <h1 class="d-flex align-items-center gap-2">{{ icon('shield-x') }}Access denied</h1>
+    <p>Your account can't open this page. If you need it, please ask the
+      clinic administrator.</p>
+    <a class="btn btn-primary" href="{{ home_url() }}">{{ icon('house', 'sm') }}Back to home</a>
+  </div>
+</main>
+{% endblock %}

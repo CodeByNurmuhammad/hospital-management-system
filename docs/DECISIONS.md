@@ -1,0 +1,186 @@
+# Design decisions
+
+Decisions where the documentation left a choice open. Each one is
+followed everywhere in the code and the tests.
+
+## Rules
+
+1. **Today's list** (`todays_list()`) shows Booked appointments only.
+2. **"More than 60 days ahead"** counts calendar dates.
+3. **Prescription days:** day 1 is the visit day. 5 days from 7 Dec means
+   up to and including 11 Dec.
+4. **Time:** one `now_kst()` helper with a fixed +09:00 offset (no tzdata
+   package). All "now" and "today" go through it, so tests can replace it.
+5. **Working hours:** a doctor's start time must be before the end time.
+6. **Duplicate patient:** a warning plus a "Save anyway" checkbox.
+7. **Patient search** shows the first 50 results.
+8. **Kiosk:** logs out in the browser after 2 minutes of no activity, and
+   portal pages send `Cache-Control: no-store`.
+9. **Concurrency test:** `test_concurrent_overlapping_bookings` uses a
+   temporary database FILE, not `:memory:`.
+
+## Added in Increment 0
+
+10. **`services/clock.py`** holds `now_kst()` and `today_kst()`. It is one
+    file more than Appendix F. `now_kst()` returns a plain (naive) KST
+    datetime, the same form as `Appointment.start`. Code calls it as
+    `clock.now_kst()` so tests can replace it. Models never import it:
+    model methods that need the date take `today` as an argument.
+11. **The 5,000-patient seed reuses one temporary-password hash** for
+    speed (hashing 5,000 times would take minutes). This is fake data
+    only, and every seeded account must still change its password at
+    first login.
+12. **`flask create-admin`** sets `must_change_password = False`, because
+    the Admin chose the password themselves.
+13. **Wrong state moves** (such as cancelling a Completed appointment or
+    editing a Paid bill) raise `ValueError` with a message (A6).
+14. **CSRF in tests:** CSRF is on in the app. `TestConfig` turns it off so
+    form tests stay short. A dedicated test in US-01 turns it back on and
+    checks that a form posted without a token is refused.
+15. **`setup.cfg`** holds the flake8 and pytest settings (tool settings
+    only, not part of the app).
+16. **`Bill.mark_paid(today)`** takes today's date as an argument, although
+    the class diagram (Figure 4.4) shows `mark_paid()`. It follows the rule
+    that model methods needing the date take `today`, so the payment date
+    comes from `clock.today_kst()` in the service and tests can fix it.
+
+## Added in Increment 1 (US-01)
+
+17. **Role checks until Refactoring 2:** each route checks its own role
+    (`if access.current_role() != "Admin": abort(403)`). The
+    `@require_role` decorator replaces these copies in Refactoring 2 at the
+    end of Increment 3 (Section 8.1, Figure 8.5), in its own commit.
+18. **Placeholder first pages** sit in the blueprint that will own the real
+    page, so later stories replace them in place: `/dashboard/` (Admin,
+    US-12), `/patients/` (Receptionist, US-04), `/consultations/today`
+    (Doctor, US-08), `/portal/` (Patient, US-11).
+19. **Idle logout:** "idle" is the time since the last page request,
+    measured with `clock.now_kst()`. The Patient role is the kiosk: its
+    session ends at 2 minutes or more, staff sessions at 15 minutes or
+    more. The kiosk's "Signs out in m:ss" chip counts from page load, the
+    same clock the server uses.
+20. **One login error:** a wrong password, an unknown username and a
+    deactivated account all show "Username or password is wrong." An
+    account deactivated during a session is signed out at its next request.
+21. **Logout is a POST form** with a CSRF token, so another site can't
+    sign a user out.
+22. **Change password** asks for the current password, the new one (at
+    least 8 characters) and the new one again; the new password must differ
+    from the current one.
+23. **Login field label:** "Patient number or username", because staff use
+    the same page as the kiosk.
+24. **Pretendard subset files:** the `woff2-subset` files (Latin and the
+    2,350 common Hangul syllables) in 4 weights, about 1 MB in all instead
+    of about 3 MB.
+25. **New password must differ from the current one.** FR-21 does not ask
+    for this; we keep it as a small extra safety rule, because a forced
+    change that allows the same temporary password back would change
+    nothing. `AccessCheck.change_password` refuses it with "New password:
+    choose a password different from the current one."
+
+## Added in Increment 2
+
+26. **Doctor username:** the Admin types it in the add-doctor form (1 to
+    50 characters, no spaces, unique), like `flask create-admin`.
+27. **Temporary passwords** (doctors, staff, patients) are 10 random
+    characters from Python's `secrets` module, without look-alikes
+    (0/O, 1/l/I). Only the hash is stored.
+28. **Shown once:** the temporary password appears only on the page that
+    answers the form POST, with `Cache-Control: no-store`. It is never put
+    in a redirect or a flash message, because Flask's session cookie is
+    signed but not encrypted. Posting the form again is refused because
+    the username already exists.
+29. **"Appears in the booking list" (US-02):** until the booking page is
+    built (US-06), the booking list is `StaffService.list_doctors()`
+    (active doctors, sorted by name), also shown on the Admin's Doctors
+    page. US-06 fills the booking form's doctor list from it.
+30. **Working hours:** only "start before end" is checked (decision 5);
+    there is no extra limit to clinic opening hours.
+31. **Duplicate patient (decision 6 in detail):** a duplicate is a patient
+    with exactly the same name, date of birth and phone (after trimming
+    spaces). The form then shows the matching patient numbers and a
+    "Save anyway" checkbox; nothing is saved until it is ticked.
+32. **Patient form errors:** PatientService checks every field and names
+    each wrong one at once ("Phone: use the form 010-XXXX-XXXX.").
+    Gender is optional (Female, Male or not given); the address is
+    optional, at most 200 characters. A birth date of today is allowed.
+33. **Patient numbers** are counted up from the highest one (P00001,
+    P00002, ...) inside the same write transaction as the save
+    (BEGIN IMMEDIATE), so two receptionists can't get the same number;
+    the unique column is the second guard.
+34. **Welcome slip:** the answer to the registration POST is the printable
+    A6 slip (decision 28: shown once, no-store). The browser prints it;
+    print CSS hides the app frame.
+35. **Who may do what with patients (Section 3.2):** search is open to
+    the Receptionist and the Doctor (FR-07); viewing and editing the
+    personal details is Receptionist only (FR-08). The Doctor's list has
+    no details link; the Doctor reads a patient's history from US-09.
+36. **Search (FR-07):** the text is matched anywhere in the name (any
+    case) or the phone; a phone typed without dashes also matches. % and
+    _ match themselves. Results are sorted by name, the first 50 are shown
+    (decision 7) with a note when there are more. An empty search lists
+    nobody.
+37. **Editing (FR-08)** uses the same field rules and duplicate warning
+    as registering (decisions 31, 32), ignoring the patient being edited.
+    The patient number and the portal login never change.
+38. **Staff accounts (FR-04):** the Admin creates Receptionist and Admin
+    accounts on the Staff accounts page; doctors are created with the
+    doctor form (US-02), which also takes their hours. Every new account
+    gets a temporary password (decisions 27, 28).
+39. **Deactivate:** works for any Admin, Receptionist or Doctor account
+    (a deactivated doctor leaves the booking list), but never for the
+    Admin's own account, so the clinic can't be locked out by mistake.
+    Patients are not staff and can't be deactivated here. There is no
+    "reactivate" in v1.0: FR-04 doesn't ask for it.
+
+## Added in Increment 3
+
+40. **Booking form (US-06):** the Receptionist types the patient number
+    (small letters and spaces are allowed), picks a doctor from the
+    booking list (decision 29: active doctors only), a date, a start time
+    (any minute) and a length of 30, 45 or 60 minutes. The patient page
+    has a "Book appointment" button that fills in the patient number.
+41. **Order of the booking checks and their reasons** (Figure 4.3): first
+    the date ("Time is in the past", "Closed on Saturday and Sunday",
+    "More than 60 days ahead"), then the doctor's hours ("Outside working
+    hours", with the doctor's hours), then the doctor overlap ("Doctor
+    already booked") and the patient overlap ("Patient already booked").
+    The first rule that fails is shown at the top of the form, and
+    nothing is saved.
+42. **After a booking** the day page of the booked date opens (US-07),
+    with the message "Booked: <patient> with <doctor>, <day>,
+    <start>–<end>.", so the new visit is visible on the timeline.
+43. **Booking tests go through the page** (Flask test client as a
+    Receptionist), so test_booking.py stays the same when the rules move
+    into AppointmentService (Refactoring 1). After that refactoring a
+    component test of `AppointmentService.check_date()` is added.
+44. **Red, then green:** each US-06 test was committed alone before its
+    code. test_accepts_back_to_back, test_accepts_other_doctor_same_time
+    and test_concurrent_overlapping_bookings were already green on their
+    first run (the code of an earlier test already covered them); their
+    commits say so. With the BEGIN IMMEDIATE listener switched off,
+    test_concurrent_overlapping_bookings fails (both bookings saved).
+    The past-time and working-hours rules of FR-11, which none of the 7
+    tests covers, got their own red and green pair.
+45. **Temporary layering exception:** until Refactoring 1,
+    `routes/appointments.py` imports `models` because the booking rules
+    sit in the route (Section 8.1, the "before" code). The same holds for
+    cancelling and the day list (US-07); Refactoring 1 moves both into
+    AppointmentService. The layering test that forbids this is switched
+    on after both refactorings.
+46. **Cancelling (US-07, FR-12):** the Receptionist opens the day page,
+    clicks "Cancel" on a Booked visit, and confirms on a page of its own
+    with the red "Cancel appointment" button (the only Danger button,
+    DESIGN.md §5; no browser pop-up). A past Booked visit (a no-show) can
+    be cancelled too. A Completed or Cancelled visit can't: the page says
+    "This appointment is <status> and can't be cancelled." (A6).
+47. **Day timeline range:** DESIGN.md says 09:00–17:00, but a doctor may
+    work later (the demo's Dr. Han works 10:00–18:00). The timeline runs
+    from the earliest doctor start to the latest doctor end of that day's
+    columns, 96 px an hour; hours a doctor doesn't work are shaded. There
+    is one column per active doctor, plus any doctor with a visit that
+    day. Cancelled visits are only in the table, so a slot booked again
+    shows one block. The copper "now" line shows on today's page.
+48. **Day page:** Receptionist only, at `/appointments/`. It opens on
+    today; `?date=2026-12-11` opens another day, and a wrong date opens
+    today. Previous-day and next-day links move one calendar day.

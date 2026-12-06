@@ -1,0 +1,10 @@
+{# The patient portal's first page. A placeholder until US-11. #}
+{% extends "base_portal.html" %}
+{% block title %}My records{% endblock %}
+{% block content %}
+<h1 class="mc-display">Hello, {{ current_user.name }}</h1>
+<div class="mc-card">
+  <p class="mb-0 mc-muted">Your appointments, medicines and bills are
+    shown here from US-11.</p>
+</div>
+{% endblock %}

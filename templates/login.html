@@ -1,0 +1,46 @@
+{# Login / kiosk sign-in (DESIGN.md §6): photo 55% on the left, form 45%
+   on the right. Patients and staff use the same page (FR-01). #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo, flashes, form_error, field %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="mc-kiosk">
+  <section class="mc-kiosk-photo" aria-label="Welcome">
+    <div class="mc-kiosk-logo">{{ logo() }}</div>
+    <div class="mc-kiosk-band">
+      <p class="mc-kiosk-welcome">Welcome. We'll be with you shortly.</p>
+      <p class="mc-kiosk-hours mc-num">Open Monday to Friday, 09:00–18:00</p>
+    </div>
+  </section>
+
+  <main class="mc-kiosk-form">
+    <p class="mc-eyebrow mb-0">Patient kiosk</p>
+    <h1>Check your records</h1>
+
+    {{ flashes() }}
+    {{ form_error(error) }}
+
+    <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.username, "username", "mc-mono") }}
+      {{ field(form.password, "current-password") }}
+      <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+
+    <div class="mc-info">
+      {{ icon('info') }}
+      <div>
+        <strong>First visit?</strong> Use the patient number (P00001) and the
+        temporary password on your welcome slip. You will choose your own
+        password next. Staff sign in with their username.
+      </div>
+    </div>
+
+    <p class="mc-privacy">
+      {{ icon('lock', 'sm') }}
+      Your records are private. The kiosk signs you out after
+      {{ config['KIOSK_IDLE_MINUTES'] }} minutes without use.
+    </p>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+# Progress
+
+| Increment | Stories | Tag | Status |
+|---|---|---|---|
+| 0. Setup | project skeleton, `create_app`, config and `.env`, models, `seed_fake_data.py`, CI, README | — | done |
+| 1. Login and roles | US-01 | v0.1 | done (PR #5, waiting for merge) |
+| 2. People | US-02, US-04, US-05, US-03 | v0.2 | done (branch `feature/increment-2`, waiting for merge) |
+| 3. Booking and visits | US-06, US-07, US-08, US-09 | v0.3 | in progress (branch `feature/increment-3`, draft PR #7): US-06, US-07 done |
+| 4. Billing, portal, dashboard | US-10, US-11, US-12 | v1.0 | not started |

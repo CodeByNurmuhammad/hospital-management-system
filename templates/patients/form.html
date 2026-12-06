@@ -1,0 +1,60 @@
+{# Register a patient (FR-05, FR-06) or edit one (FR-08, patient set).
+   A duplicate shows a warning and the "Save anyway" box (decision 6). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon, field %}
+{% set heading = "Edit " ~ patient.name if patient else "Register patient" %}
+{% set action = url_for('patients.edit', patient_id=patient.id) if patient else url_for('patients.register') %}
+{% set back = url_for('patients.detail', patient_id=patient.id) if patient else url_for('patients.index') %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<div class="mc-card mc-form-card mt-4">
+  {% if duplicates %}
+  <div class="mc-flash mc-flash-info" role="alert">
+    {{ icon('triangle-alert') }}
+    <div>
+      <strong>Possible duplicate.</strong> {{ "Another" if patient else "A" }} patient with the same name, date
+      of birth and phone is already on record:
+      <ul class="mb-0 mt-1">
+        {% for p in duplicates %}
+        <li><span class="mc-mono">{{ p.patient_number }}</span> {{ p.name }}, born <span class="mc-num">{{ p.birth_date.isoformat() }}</span></li>
+        {% endfor %}
+      </ul>
+      Check it is not the same person. To save anyway, tick "Save anyway"
+      and save again.
+    </div>
+  </div>
+  {% endif %}
+  <form method="post" action="{{ action }}" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, "off", error=errors.get('name'), help="1 to 50 characters.") }}
+    <div class="row">
+      <div class="col-sm-6">{{ field(form.birth_date, "off", "mc-num", error=errors.get('birth_date')) }}</div>
+      <div class="col-sm-6">{{ field(form.phone, "off", "mc-num", error=errors.get('phone'), help="Form 010-XXXX-XXXX.") }}</div>
+    </div>
+    <div class="mb-4">
+      {{ form.gender.label(class="form-label") }}
+      {{ form.gender(class="form-select mc-select" ~ (" is-invalid" if errors.get('gender') else "")) }}
+      {% if errors.get('gender') %}<div class="mc-field-error">{{ errors.get('gender') }}</div>{% endif %}
+    </div>
+    {{ field(form.address, "off", error=errors.get('address')) }}
+    {% if duplicates or form.save_anyway.data %}
+    <div class="form-check mb-4">
+      {{ form.save_anyway(class="form-check-input") }}
+      {{ form.save_anyway.label(class="form-check-label") }}
+    </div>
+    {% endif %}
+    {% if not patient %}
+    <div class="mc-info mb-4">
+      {{ icon('info') }}
+      <div>Saving also creates the patient's portal login. The next page is
+        the welcome slip with the patient number and a temporary password.</div>
+    </div>
+    {% endif %}
+    <div class="d-flex align-items-center gap-3">
+      <button type="submit" class="btn btn-primary">{{ "Save changes" if patient else "Save patient" }}</button>
+      <a class="btn btn-quiet" href="{{ back }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
