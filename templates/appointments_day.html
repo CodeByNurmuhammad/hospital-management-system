@@ -11,9 +11,15 @@
     <p class="mc-eyebrow mb-1">Appointments{% if is_today %} · Today{% endif %}</p>
     <h1 class="mc-num">{{ day_text }}</h1>
   </div>
-  <div class="d-flex align-items-center gap-3">
+  <div class="d-flex flex-wrap align-items-center gap-3">
     <a class="btn btn-secondary" href="{{ url_for('appointments.day', date=previous_day.isoformat()) }}">{{ icon('chevron-left', 'sm') }}Previous day</a>
+    <form class="d-flex align-items-center gap-2" method="get" action="{{ url_for('appointments.day') }}">
+      <label class="visually-hidden" for="pick-date">Go to date</label>
+      <input class="form-control" type="date" id="pick-date" name="date" value="{{ day.isoformat() }}" required>
+      <button class="btn btn-secondary" type="submit">Go</button>
+    </form>
     <a class="btn btn-secondary" href="{{ url_for('appointments.day', date=next_day.isoformat()) }}">Next day{{ icon('chevron-right', 'sm') }}</a>
+    {% if not is_today %}<a class="btn btn-secondary" href="{{ url_for('appointments.day') }}">Today</a>{% endif %}
     <a class="btn btn-primary" href="{{ url_for('appointments.book') }}">{{ icon('calendar-plus', 'sm') }}Book appointment</a>
   </div>
 </div>
