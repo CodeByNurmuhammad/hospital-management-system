@@ -59,11 +59,17 @@ def book():
         last_day = clock.today_kst() + timedelta(days=MAX_DAYS_AHEAD)
         if patient is None:
             error = "Patient number: no patient has this number."
+        elif start < clock.now_kst():  # also earlier today
+            error = "Time is in the past. Pick a later time."
         elif start.weekday() >= 5:  # 5 = Saturday, 6 = Sunday
             error = "Closed on Saturday and Sunday. Pick a weekday."
         elif start.date() > last_day:  # calendar dates (decision 2)
             error = (f"More than 60 days ahead. Pick a date up to "
                      f"{last_day.day} {last_day:%b %Y}.")
+        elif not doctor.in_hours(start, length):
+            error = (f"Outside working hours. {doctor.name} works "
+                     f"{doctor.start_time:%H:%M}–{doctor.end_time:%H:%M}, "
+                     f"and the whole visit must end by then.")
         elif Appointment.find_overlap(doctor, start, length):
             error = "Doctor already booked"
         elif Appointment.find_patient_overlap(patient, start, length):

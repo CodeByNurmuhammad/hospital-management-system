@@ -296,12 +296,15 @@ def test_rejects_weekend_and_beyond_60_days(desk, db, dr_lee, kim, day,
 
 # --- the other FR-11 rules: past times and working hours ----------------
 
-def test_rejects_past_and_earlier_today(desk, db, dr_lee, kim,
+def test_rejects_past_and_earlier_today(sign_in, db, dr_lee, kim,
                                         monkeypatch):
     """A start yesterday or one minute ago today is rejected; one minute
     from now is accepted (FR-11, Figure 7.3)."""
     afternoon = NOW.replace(hour=14)
+    # Set the clock before logging in, or the idle logout would end the
+    # session.
     monkeypatch.setattr(clock, "now_kst", lambda: afternoon)
+    desk = sign_in("Receptionist")
     for start in (afternoon - timedelta(days=1),
                   afternoon - timedelta(minutes=1)):
         response = book(desk, kim, dr_lee, start)
