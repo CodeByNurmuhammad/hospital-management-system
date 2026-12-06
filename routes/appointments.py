@@ -4,7 +4,7 @@ First draft (Section 8.1): the booking rules sit inside this route for
 now. Refactoring 1 moves them into AppointmentService, so the route only
 connects the page to the service; until then this file imports models,
 which the layering test forbids from the end of Increment 3."""
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, url_for)
@@ -15,6 +15,7 @@ from wtforms.validators import InputRequired
 
 from models import Appointment, db
 from models.appointment import LENGTHS
+from services import clock
 from services.access import AccessCheck
 from services.patients import PatientService
 from services.staff import StaffService
@@ -23,6 +24,8 @@ bp = Blueprint("appointments", __name__, url_prefix="/appointments")
 access = AccessCheck()
 patients = PatientService()
 staff = StaffService()
+
+MAX_DAYS_AHEAD = 60  # FR-11
 
 
 class BookingForm(FlaskForm):
@@ -53,8 +56,14 @@ def book():
         doctor = next(d for d in doctors if d.id == form.doctor.data)
         start = datetime.combine(form.date.data, form.time.data)
         length = form.length.data
+        last_day = clock.today_kst() + timedelta(days=MAX_DAYS_AHEAD)
         if patient is None:
             error = "Patient number: no patient has this number."
+        elif start.weekday() >= 5:  # 5 = Saturday, 6 = Sunday
+            error = "Closed on Saturday and Sunday. Pick a weekday."
+        elif start.date() > last_day:  # calendar dates (decision 2)
+            error = (f"More than 60 days ahead. Pick a date up to "
+                     f"{last_day.day} {last_day:%b %Y}.")
         elif Appointment.find_overlap(doctor, start, length):
             error = "Doctor already booked"
         elif Appointment.find_patient_overlap(patient, start, length):
