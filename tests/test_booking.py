@@ -107,3 +107,59 @@ def test_find_patient_overlap_across_doctors(db, kim, park, dr_lee,
     existing = add_appointment(db, kim, dr_lee, at(14))
     assert Appointment.find_patient_overlap(kim, at(14, 15), 30) == existing
     assert Appointment.find_patient_overlap(park, at(14), 30) is None
+
+
+# --- US-06: book an appointment (FR-09 to FR-11), written test-first ----
+#
+# These tests go through the booking page as a Receptionist, so they stay
+# the same when the rules move from the route into AppointmentService
+# (Refactoring 1, Section 8.1). "Now" is fixed at Thursday 10 Dec 2026,
+# 08:00 KST: tomorrow is a Friday, and 60 and 61 days ahead are both
+# weekdays, so each date rule can be tested on its own.
+
+NOW = datetime(2026, 12, 10, 8, 0)  # a Thursday
+
+
+def tomorrow_at(hour, minute=0):
+    return (NOW + timedelta(days=1)).replace(hour=hour, minute=minute)
+
+
+@pytest.fixture
+def fixed_now(monkeypatch):
+    monkeypatch.setattr(clock, "now_kst", lambda: NOW)
+    return NOW
+
+
+@pytest.fixture
+def desk(fixed_now, sign_in):
+    """The test client, logged in as a Receptionist."""
+    return sign_in("Receptionist")
+
+
+def book(client, patient, doctor, start, length=30):
+    """Post the booking form, as the Receptionist does."""
+    return client.post("/appointments/new", data={
+        "patient": patient.patient_number,
+        "doctor": doctor.id,
+        "date": start.date().isoformat(),
+        "time": start.strftime("%H:%M"),
+        "length": length,
+    })
+
+
+def booked(doctor=None, patient=None):
+    """The Booked appointments in the database, oldest first."""
+    query = Appointment.query.filter_by(status="Booked")
+    if doctor is not None:
+        query = query.filter_by(doctor_id=doctor.id)
+    if patient is not None:
+        query = query.filter_by(patient_id=patient.id)
+    return query.order_by(Appointment.start).all()
+
+
+def test_rejects_same_start_same_doctor(desk, db, dr_lee, kim, park):
+    """1. A second 10:00 booking with Dr. Lee is rejected (FR-10)."""
+    assert book(desk, kim, dr_lee, tomorrow_at(10)).status_code == 302
+    response = book(desk, park, dr_lee, tomorrow_at(10))
+    assert "Doctor already booked" in response.get_data(as_text=True)
+    assert [a.patient for a in booked(dr_lee)] == [kim]
