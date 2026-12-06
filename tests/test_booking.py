@@ -185,3 +185,12 @@ def test_accepts_back_to_back(desk, db, dr_lee, kim, park):
     assert [(a.patient, a.start) for a in booked(dr_lee)] == [
         (park, tomorrow_at(9, 30)), (kim, tomorrow_at(10)),
         (park, tomorrow_at(10, 30))]
+
+
+def test_accepts_other_doctor_same_time(desk, db, dr_lee, dr_han, kim,
+                                        park):
+    """4. Kim has Dr. Lee at 10:00; Park with Dr. Han at 10:00 is
+    accepted, because only the same doctor's visits clash (FR-10)."""
+    book(desk, kim, dr_lee, tomorrow_at(10))
+    assert book(desk, park, dr_han, tomorrow_at(10)).status_code == 302
+    assert [a.patient for a in booked(dr_han)] == [park]
