@@ -8,7 +8,10 @@
     <p class="mc-eyebrow mb-1 mc-mono">{{ patient.patient_number }}</p>
     <h1>{{ patient.name }}</h1>
   </div>
-  <a class="btn btn-secondary" href="{{ url_for('patients.edit', patient_id=patient.id) }}">{{ icon('user-round-pen', 'sm') }}Edit details</a>
+  <div class="d-flex gap-3">
+    <a class="btn btn-secondary" href="{{ url_for('patients.edit', patient_id=patient.id) }}">{{ icon('user-round-pen', 'sm') }}Edit details</a>
+    <a class="btn btn-primary" href="{{ url_for('appointments.book', patient=patient.patient_number) }}">{{ icon('calendar-plus', 'sm') }}Book appointment</a>
+  </div>
 </div>
 <div class="mc-card mc-form-card">
   <dl class="mc-details">

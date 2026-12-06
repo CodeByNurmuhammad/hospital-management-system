@@ -165,6 +165,12 @@ class PatientService:
         """One patient, or None."""
         return self.db.session.get(Patient, patient_id)
 
+    def get_by_number(self, number):
+        """The patient with this patient number (P00001), or None. Small
+        letters and spaces around it are allowed (US-06 booking form)."""
+        number = (number or "").strip().upper()
+        return Patient.query.filter_by(patient_number=number).first()
+
     def update(self, patient, name, birth_date, phone, gender=None,
                address=None, save_anyway=False):
         """Edit the personal details (FR-08) with the same rules as
