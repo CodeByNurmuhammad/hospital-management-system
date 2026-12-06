@@ -1,1 +1,41 @@
-{# consult.html: built in a later user story (see PROGRESS.md). #}
+{# The doctor's Today page (US-08, FR-13): only their own Booked visits
+   of today, sorted by time (decision 1), as a one-column timeline and a
+   table. US-09 adds the history and "Record visit" links. #}
+{% extends "base_staff.html" %}
+{% set day_text = day.strftime('%a') ~ " " ~ day.day ~ " " ~ day.strftime('%b %Y') %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1">Today</p>
+    <h1 class="mc-num">{{ day_text }}</h1>
+  </div>
+  {% if visits %}<p class="mc-muted mb-0 mc-num" role="status">{{ visits|length }} appointment{{ '' if visits|length == 1 else 's' }} booked</p>{% endif %}
+</div>
+
+{% include "_timeline.html" %}
+
+{% if visits %}
+<div class="mc-table-card">
+  <table class="table mc-table">
+    <caption class="visually-hidden">Your appointments today</caption>
+    <thead>
+      <tr><th scope="col" class="mc-num-col">Time</th><th scope="col">Patient no.</th>
+          <th scope="col">Patient</th><th scope="col" class="mc-num-col">Length</th></tr>
+    </thead>
+    <tbody>
+      {% for a in visits %}
+      <tr>
+        <td class="mc-num-col">{{ a.start.strftime('%H:%M') }}–{{ a.end.strftime('%H:%M') }}</td>
+        <td class="mc-mono">{{ a.patient.patient_number }}</td>
+        <td>{{ a.patient.name }}</td>
+        <td class="mc-num-col">{{ a.length }} min</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="mc-card"><p class="mb-0" role="status">No more appointments today.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{# The day timeline (DESIGN.md §5): one column per doctor, 1 hour = 96px,
+   block height = visit length, a copper line for "now". Read-only.
+   Needs: timeline (from day_timeline() in routes/appointments.py) and
+   is_today. Used by appointments_day.html (US-07) and consult.html
+   (US-08). #}
+{% if timeline %}
+<div class="mc-card mc-timeline-card mb-4">
+  <div class="mc-timeline" style="--mc-tl-height: {{ timeline.height }}px">
+    <div class="mc-tl-hours" aria-hidden="true">
+      <div class="mc-tl-head"></div>
+      <div class="mc-tl-body">
+        {% for label, top in timeline.hours %}<span class="mc-num" style="top: {{ top }}px">{{ label }}</span>{% endfor %}
+      </div>
+    </div>
+    {% for column in timeline.columns %}
+    <div class="mc-tl-col">
+      <div class="mc-tl-head">{{ column.doctor.name }}
+        <span class="mc-num">{{ column.doctor.start_time.strftime('%H:%M') }}–{{ column.doctor.end_time.strftime('%H:%M') }}</span></div>
+      <div class="mc-tl-body">
+        <div class="mc-tl-off" style="top: 0; height: {{ column.off_before }}px"></div>
+        <div class="mc-tl-off" style="top: {{ column.off_after }}px; bottom: 0"></div>
+        {% for block in column.blocks %}
+        {% set a = block.appointment %}
+        <div class="mc-tl-block mc-status-{{ a.status|lower }}" style="top: {{ block.top }}px; height: {{ block.height }}px">
+          <span class="mc-num">{{ a.start.strftime('%H:%M') }}</span> {{ a.patient.name }}
+        </div>
+        {% endfor %}
+        {% if is_today and 0 <= timeline.now_px <= timeline.height %}
+        <div class="mc-tl-now" style="top: {{ timeline.now_px }}px" aria-hidden="true"></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

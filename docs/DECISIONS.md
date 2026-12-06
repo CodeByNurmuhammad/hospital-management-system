@@ -184,3 +184,16 @@ followed everywhere in the code and the tests.
 48. **Day page:** Receptionist only, at `/appointments/`. It opens on
     today; `?date=2026-12-11` opens another day, and a wrong date opens
     today. Previous-day and next-day links move one calendar day.
+49. **`AppointmentService.todays_list(doctor, today)`** is written in the
+    service from the start (US-08), as Section 6.1 names it. It only reads;
+    the booking and cancel rules that Refactoring 1 moves are the ones of
+    US-06 and US-07.
+50. **The doctor's Today page (US-08, FR-13):** the logged-in doctor's
+    own Booked visits of today, sorted by time, as a one-column timeline
+    and a table. A visit whose time has passed stays on the list while it
+    is Booked (the doctor may still record it, or the Receptionist cancels
+    a no-show). An empty list says "No more appointments today." A Doctor
+    login without a Doctor record (only made in tests) sees an empty list.
+51. **One timeline for two pages:** `templates/_timeline.html` and
+    `day_timeline(day, appointments, doctors)` are shared by the day page
+    (all active doctors) and the Today page (the doctor alone).

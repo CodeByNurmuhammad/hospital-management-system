@@ -103,7 +103,7 @@ def day():
                     .all())
     return render_template(
         "appointments_day.html", day=shown, appointments=appointments,
-        timeline=day_timeline(shown, appointments),
+        timeline=day_timeline(shown, appointments, staff.list_doctors()),
         previous_day=shown - timedelta(days=1),
         next_day=shown + timedelta(days=1),
         is_today=shown == clock.today_kst())
@@ -143,13 +143,14 @@ def day_from(text):
         return clock.today_kst()
 
 
-def day_timeline(shown, appointments):
-    """Columns and blocks for the day timeline (DESIGN.md §5). One column
-    per active doctor (plus any doctor with a visit that day); the hours
+def day_timeline(shown, appointments, doctors):
+    """Columns and blocks for the day timeline (DESIGN.md §5), used by
+    the day page (US-07) and the doctor's today list (US-08). One column
+    per doctor given (plus any doctor with a visit that day); the hours
     run from the earliest doctor start to the latest doctor end
     (decision 47). Cancelled visits are only in the table, so a slot that
     was booked again shows one block."""
-    doctors = {d.id: d for d in staff.list_doctors()}
+    doctors = {d.id: d for d in doctors}
     for a in appointments:
         doctors.setdefault(a.doctor_id, a.doctor)
     if not doctors:
