@@ -1,1 +1,47 @@
-{# dashboard.html: built in a later user story (see PROGRESS.md). #}
+{# Admin dashboard (US-12, FR-20): today's appointments and the number of
+   unpaid bills. No patient names (decision 63). #}
+{% extends "base_staff.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1 mc-num">{{ today.strftime('%a') }} {{ today.day }} {{ today.strftime('%b %Y') }}</p>
+    <h1>Dashboard</h1>
+  </div>
+</div>
+<div class="mc-stat-row">
+  <div class="mc-card mc-stat">
+    <p class="mc-stat-label">Appointments today</p>
+    <p class="mc-stat-value mc-num" id="stat-appointments">{{ appointments|length }}</p>
+    <p class="mc-stat-note">Booked and Completed; Cancelled not counted.</p>
+  </div>
+  <div class="mc-card mc-stat">
+    <p class="mc-stat-label">Bills</p>
+    <p class="mc-stat-value mc-num" id="stat-unpaid">{{ unpaid }} unpaid</p>
+    <p class="mc-stat-note">All bills still waiting for payment.</p>
+  </div>
+</div>
+<h2 class="mt-4">Today's appointments</h2>
+{% if appointments %}
+<div class="mc-table-card">
+  <table class="table mc-table">
+    <caption class="visually-hidden">Appointments today</caption>
+    <thead>
+      <tr><th scope="col" class="mc-num-col">Time</th><th scope="col">Doctor</th><th scope="col" class="mc-num-col">Length</th><th scope="col">Status</th></tr>
+    </thead>
+    <tbody>
+      {% for a in appointments %}
+      <tr>
+        <td class="mc-num-col">{{ a.start.strftime('%H:%M') }}–{{ a.end.strftime('%H:%M') }}</td>
+        <td>{{ a.doctor.name }} <span class="mc-muted">{{ a.doctor.specialty }}</span></td>
+        <td class="mc-num-col">{{ a.length }} min</td>
+        <td><span class="mc-pill mc-status-{{ a.status|lower }}">{{ a.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="mc-card"><p class="mb-0" role="status">No appointments today.</p></div>
+{% endif %}
+{% endblock %}

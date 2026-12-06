@@ -264,3 +264,14 @@ followed everywhere in the code and the tests.
     a plain navy panel, so the page looks finished; the photo is chosen
     from Unsplash at the end of the project and set as that panel's
     background. Nothing was downloaded.
+62. **Dashboard count (US-12, FR-20):** "today's appointments" means
+    every appointment of today except Cancelled ones, so Booked and
+    Completed both count (`AppointmentService.clinic_day`). This differs
+    on purpose from the doctor's today list (decision 1: Booked only):
+    the doctor needs the visits still to come, while the Admin needs the
+    clinic's whole day. "Unpaid bills" counts every Unpaid bill, whatever
+    its date (`BillingService.unpaid_count`).
+63. **No patient names on the dashboard:** the permission matrix gives the
+    Admin no patient details, so the table shows time, doctor, length
+    and status only. `home_placeholder.html` was removed: no page uses it
+    any more.

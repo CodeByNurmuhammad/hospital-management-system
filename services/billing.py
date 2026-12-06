@@ -97,3 +97,7 @@ class BillingService:
                 .filter(Appointment.patient_id == patient.id)
                 .order_by(Appointment.start.desc())
                 .all())
+
+    def unpaid_count(self):
+        """How many bills are still Unpaid (US-12 dashboard)."""
+        return Bill.query.filter_by(status="Unpaid").count()

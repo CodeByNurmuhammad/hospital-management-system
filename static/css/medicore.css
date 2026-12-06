@@ -686,3 +686,10 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   .mc-portal-hero-panel { min-height: 120px; }
   .mc-next-band { flex-direction: column; align-items: flex-start; }
 }
+
+/* --- Admin dashboard (US-12) ----------------------------------------- */
+.mc-stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mc-space-5); }
+.mc-stat-label { margin: 0; color: var(--mc-muted); font-size: var(--mc-fs-sm); font-weight: 600; }
+.mc-stat-value { margin: var(--mc-space-1) 0; font-size: var(--mc-fs-display); font-weight: 700; color: var(--mc-navy); line-height: 1.15; }
+.mc-stat-note { margin: 0; color: var(--mc-muted); font-size: var(--mc-fs-sm); }
+@media (max-width: 768px) { .mc-stat-row { grid-template-columns: 1fr; } }
