@@ -163,3 +163,13 @@ def test_rejects_same_start_same_doctor(desk, db, dr_lee, kim, park):
     response = book(desk, park, dr_lee, tomorrow_at(10))
     assert "Doctor already booked" in response.get_data(as_text=True)
     assert [a.patient for a in booked(dr_lee)] == [kim]
+
+
+@pytest.mark.parametrize("hour, minute", [(9, 31), (10, 29)])
+def test_rejects_partial_overlap(desk, db, dr_lee, kim, park, hour, minute):
+    """2. Kim has Dr. Lee 10:00-10:30; Park at 09:31 or 10:29 shares at
+    least one minute with Kim, so it is rejected (FR-10)."""
+    book(desk, kim, dr_lee, tomorrow_at(10))
+    response = book(desk, park, dr_lee, tomorrow_at(hour, minute))
+    assert "Doctor already booked" in response.get_data(as_text=True)
+    assert [a.patient for a in booked(dr_lee)] == [kim]
