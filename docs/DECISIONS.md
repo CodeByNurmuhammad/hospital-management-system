@@ -275,3 +275,9 @@ followed everywhere in the code and the tests.
     Admin no patient details, so the table shows time, doctor, length
     and status only. `home_placeholder.html` was removed: no page uses it
     any more.
+64. **Date picker on the day page (US-07, FR-12, post-v1.0):** besides
+    Previous day and Next day, the Receptionist can jump to any date. It
+    is a plain GET form to `/appointments/?date=...` with the browser's
+    own calendar (`<input type="date">`), so no JavaScript is needed and
+    the route did not change. An invalid date falls back to today
+    (`day_from`). A Today button appears when another day is shown.

@@ -9,3 +9,5 @@
 | 4. Billing, portal, dashboard | US-10, US-11, US-12 | v1.0 | done (branch `feature/increment-4`): US-10, US-11, US-12 in PR #9 (draft, waiting for review); tag v1.0 after PR #9 |
 
 PR #7 was merged before Increment 3 was finished; the rest follows in PR #8; v0.3 is tagged after PR #8.
+
+Post-v1.0 change: date picker on the appointments day page (US-07, FR-12, decision 64) on branch `feature/date-picker`, PR #10 (waiting for review); tag v1.1 after review.
