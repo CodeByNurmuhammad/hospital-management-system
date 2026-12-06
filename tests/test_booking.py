@@ -292,3 +292,45 @@ def test_rejects_weekend_and_beyond_60_days(desk, db, dr_lee, kim, day,
         assert book(desk, kim, dr_lee, ok_start).status_code == 302
     assert [a.start.date() for a in booked()] == [
         date(2026, 12, 14), date(2027, 2, 8)]
+
+
+# --- the other FR-11 rules: past times and working hours ----------------
+
+def test_rejects_past_and_earlier_today(desk, db, dr_lee, kim,
+                                        monkeypatch):
+    """A start yesterday or one minute ago today is rejected; one minute
+    from now is accepted (FR-11, Figure 7.3)."""
+    afternoon = NOW.replace(hour=14)
+    monkeypatch.setattr(clock, "now_kst", lambda: afternoon)
+    for start in (afternoon - timedelta(days=1),
+                  afternoon - timedelta(minutes=1)):
+        response = book(desk, kim, dr_lee, start)
+        assert "Time is in the past" in response.get_data(as_text=True)
+    assert booked() == []
+    soon = afternoon + timedelta(minutes=1)
+    assert book(desk, kim, dr_lee, soon).status_code == 302
+    assert [a.start for a in booked()] == [soon]
+
+
+@pytest.mark.parametrize("hour, minute, length, accepted", [
+    (8, 59, 30, False),   # one minute before Dr. Lee starts
+    (9, 0, 30, True),     # first minute of the day
+    (16, 30, 30, True),   # ends exactly at 17:00
+    (16, 31, 30, False),  # would end at 17:01
+    (16, 0, 60, True),
+    (16, 15, 45, True),
+    (16, 16, 45, False),
+    (16, 15, 60, False),  # a long visit must end by 17:00 too
+])
+def test_rejects_outside_working_hours(desk, db, dr_lee, kim, hour, minute,
+                                       length, accepted):
+    """The whole visit must lie inside Dr. Lee's 09:00-17:00 (FR-11)."""
+    response = book(desk, kim, dr_lee, tomorrow_at(hour, minute), length)
+    if accepted:
+        assert response.status_code == 302
+        assert [(a.start, a.length) for a in booked()] == [
+            (tomorrow_at(hour, minute), length)]
+    else:
+        assert "Outside working hours" in response.get_data(as_text=True)
+        assert "09:00–17:00" in response.get_data(as_text=True)
+        assert booked() == []
