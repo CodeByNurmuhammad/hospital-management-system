@@ -3,9 +3,9 @@
 | Increment | Stories | Tag | Status |
 |---|---|---|---|
 | 0. Setup | project skeleton, `create_app`, config and `.env`, models, `seed_fake_data.py`, CI, README | — | done |
-| 1. Login and roles | US-01 | v0.1 | done (PR #5, waiting for merge) |
-| 2. People | US-02, US-04, US-05, US-03 | v0.2 | done (branch `feature/increment-2`, waiting for merge) |
-| 3. Booking and visits | US-06, US-07, US-08, US-09 | v0.3 | in progress (branch `feature/increment-3`): US-06, US-07 done (in PR #7); US-08, US-09, refactorings, layering test to do |
+| 1. Login and roles | US-01 | v0.1 | done (PR #5, merged, tagged v0.1) |
+| 2. People | US-02, US-04, US-05, US-03 | v0.2 | done (PR #6, merged, tagged v0.2) |
+| 3. Booking and visits | US-06, US-07, US-08, US-09 | v0.3 | in progress (branch `feature/increment-3`): US-06, US-07 done (in PR #7); US-08 done; US-09, refactorings, layering test to do (PR #8) |
 | 4. Billing, portal, dashboard | US-10, US-11, US-12 | v1.0 | not started |
 
 PR #7 was merged before Increment 3 was finished; the rest follows in PR #8; v0.3 is tagged after PR #8.
