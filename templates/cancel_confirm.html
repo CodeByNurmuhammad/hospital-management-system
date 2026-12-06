@@ -1,0 +1,27 @@
+{# Ask before cancelling (US-07, FR-12). The red button is the only
+   Danger button in the app (DESIGN.md §5). #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Cancel appointment{% endblock %}
+{% block content %}
+<h1>Cancel appointment?</h1>
+<div class="mc-card mc-form-card mt-4">
+  <dl class="mc-details">
+    <dt>Patient</dt><dd><span class="mc-mono">{{ appointment.patient.patient_number }}</span> {{ appointment.patient.name }}</dd>
+    <dt>Doctor</dt><dd>{{ appointment.doctor.name }}</dd>
+    <dt>Time</dt><dd class="mc-num">{{ when }}</dd>
+    <dt>Status</dt><dd><span class="mc-pill mc-status-booked">Booked</span></dd>
+  </dl>
+  <div class="mc-info my-4">
+    {{ icon('info') }}
+    <div>The appointment becomes Cancelled and the time is free for another
+      patient. This can't be undone.</div>
+  </div>
+  <form method="post" action="{{ url_for('appointments.cancel', appointment_id=appointment.id) }}"
+        class="d-flex align-items-center gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger-outline">{{ icon('calendar-x', 'sm') }}Cancel appointment</button>
+    <a class="btn btn-quiet" href="{{ back }}">Keep it</a>
+  </form>
+</div>
+{% endblock %}

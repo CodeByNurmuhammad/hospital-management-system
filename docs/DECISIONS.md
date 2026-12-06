@@ -147,10 +147,9 @@ followed everywhere in the code and the tests.
     already booked") and the patient overlap ("Patient already booked").
     The first rule that fails is shown at the top of the form, and
     nothing is saved.
-42. **After a booking** the page comes back empty with the message
-    "Booked: <patient> with <doctor>, <day>, <start>–<end>." The day
-    timeline of DESIGN.md §5 is built with US-07, where the Receptionist
-    also needs the day's appointments to cancel one.
+42. **After a booking** the day page of the booked date opens (US-07),
+    with the message "Booked: <patient> with <doctor>, <day>,
+    <start>–<end>.", so the new visit is visible on the timeline.
 43. **Booking tests go through the page** (Flask test client as a
     Receptionist), so test_booking.py stays the same when the rules move
     into AppointmentService (Refactoring 1). After that refactoring a
@@ -165,5 +164,23 @@ followed everywhere in the code and the tests.
     tests covers, got their own red and green pair.
 45. **Temporary layering exception:** until Refactoring 1,
     `routes/appointments.py` imports `models` because the booking rules
-    sit in the route (Section 8.1, the "before" code). The layering test
-    that forbids this is switched on after both refactorings.
+    sit in the route (Section 8.1, the "before" code). The same holds for
+    cancelling and the day list (US-07); Refactoring 1 moves both into
+    AppointmentService. The layering test that forbids this is switched
+    on after both refactorings.
+46. **Cancelling (US-07, FR-12):** the Receptionist opens the day page,
+    clicks "Cancel" on a Booked visit, and confirms on a page of its own
+    with the red "Cancel appointment" button (the only Danger button,
+    DESIGN.md §5; no browser pop-up). A past Booked visit (a no-show) can
+    be cancelled too. A Completed or Cancelled visit can't: the page says
+    "This appointment is <status> and can't be cancelled." (A6).
+47. **Day timeline range:** DESIGN.md says 09:00–17:00, but a doctor may
+    work later (the demo's Dr. Han works 10:00–18:00). The timeline runs
+    from the earliest doctor start to the latest doctor end of that day's
+    columns, 96 px an hour; hours a doctor doesn't work are shaded. There
+    is one column per active doctor, plus any doctor with a visit that
+    day. Cancelled visits are only in the table, so a slot booked again
+    shows one block. The copper "now" line shows on today's page.
+48. **Day page:** Receptionist only, at `/appointments/`. It opens on
+    today; `?date=2026-12-11` opens another day, and a wrong date opens
+    today. Previous-day and next-day links move one calendar day.

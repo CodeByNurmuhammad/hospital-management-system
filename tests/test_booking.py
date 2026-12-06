@@ -346,7 +346,9 @@ def test_free_slot_is_saved_as_booked(desk, db, dr_lee, kim):
     """Given a free slot inside working hours, when the Receptionist books
     it, then the appointment is saved as Booked (US-06, FR-09)."""
     response = book(desk, kim, dr_lee, tomorrow_at(11, 15), length=45)
-    assert response.headers["Location"].endswith("/appointments/new")
+    # Then the day page of that date, with the new visit (decision 42).
+    assert response.headers["Location"].endswith(
+        "/appointments/?date=2026-12-11")
     page = desk.get(response.headers["Location"]).get_data(as_text=True)
     assert ("Booked: Kim Min-jun with Lee Jun-ho, Fri 11 Dec 2026, "
             "11:15–12:00.") in page
@@ -422,3 +424,142 @@ def test_booking_takes_at_most_2_seconds_with_5000_patients(desk, db,
     elapsed = time.perf_counter() - started
     assert response.status_code == 302
     assert elapsed <= 2.0, f"booking took {elapsed:.2f} s"
+
+
+# --- US-07: cancel an appointment (FR-12) -------------------------------
+
+def cancel(client, appointment):
+    return client.post(f"/appointments/{appointment.id}/cancel")
+
+
+def test_cancel_booked_appointment(desk, db, dr_lee, kim):
+    """Given a Booked appointment, when the Receptionist cancels it, then
+    its status is Cancelled (US-07, FR-12)."""
+    appointment = add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    confirm = desk.get(f"/appointments/{appointment.id}/cancel")
+    assert "Cancel appointment?" in confirm.get_data(as_text=True)
+    assert appointment.status == "Booked"  # asking changes nothing
+    response = cancel(desk, appointment)
+    assert response.headers["Location"].endswith(
+        "/appointments/?date=2026-12-11")
+    page = desk.get(response.headers["Location"]).get_data(as_text=True)
+    assert ("Cancelled: Kim Min-jun with Lee Jun-ho, Fri 11 Dec 2026, "
+            "10:00–10:30. The time is free again.") in page
+    assert db.session.get(Appointment, appointment.id).status == "Cancelled"
+
+
+def test_cancel_past_no_show(desk, db, dr_lee, kim):
+    """Given a Booked appointment whose start is in the past (the patient
+    did not come), when the Receptionist cancels it, then its status is
+    Cancelled (US-07, FR-12)."""
+    yesterday = NOW.replace(hour=10) - timedelta(days=1)
+    appointment = add_appointment(db, kim, dr_lee, yesterday)
+    db.session.commit()
+    assert cancel(desk, appointment).status_code == 302
+    assert db.session.get(Appointment, appointment.id).status == "Cancelled"
+
+
+def test_cancelled_slot_can_be_booked_again(desk, db, dr_lee, kim, park):
+    """Given that appointment is Cancelled, when another patient is booked
+    in the same slot, then the booking is accepted (US-07, FR-12)."""
+    book(desk, kim, dr_lee, tomorrow_at(10))
+    [kims] = booked()
+    cancel(desk, kims)
+    assert book(desk, park, dr_lee, tomorrow_at(10)).status_code == 302
+    assert [a.patient for a in booked(dr_lee)] == [park]
+
+
+@pytest.mark.parametrize("status", ["Completed", "Cancelled"])
+def test_cancel_refused_unless_booked(desk, db, dr_lee, kim, status):
+    """Completed and Cancelled are final (Figure 4.5, A6)."""
+    appointment = add_appointment(db, kim, dr_lee, tomorrow_at(10),
+                                  status=status)
+    db.session.commit()
+    for method in ("get", "post"):
+        response = getattr(desk, method)(
+            f"/appointments/{appointment.id}/cancel")
+        assert response.status_code == 302
+        page = desk.get(response.headers["Location"]).get_data(
+            as_text=True)
+        assert f"This appointment is {status} and can&#39;t be" in page
+    assert db.session.get(Appointment, appointment.id).status == status
+
+
+def test_cancel_unknown_appointment_is_404(desk, db):
+    assert desk.post("/appointments/999/cancel").status_code == 404
+
+
+def test_day_page_shows_that_day_only(desk, db, dr_lee, dr_han, kim, park):
+    """The day page: the timeline has a column per doctor and the
+    table lists that day's visits, with Cancel only on Booked ones."""
+    booked_one = add_appointment(db, kim, dr_lee, tomorrow_at(10), 45)
+    done = add_appointment(db, park, dr_han, tomorrow_at(11),
+                           status="Completed")
+    add_appointment(db, park, dr_lee, tomorrow_at(10) + timedelta(days=1))
+    db.session.commit()
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert "Fri 11 Dec 2026" in page
+    assert page.count('class="mc-tl-col"') == 2  # Han and Lee
+    assert "10:00–10:45" in page and "11:00–11:30" in page
+    assert page.count("Park Seo-yeon") == 2  # timeline block + table row
+    assert f"/appointments/{booked_one.id}/cancel" in page
+    assert f"/appointments/{done.id}/cancel" not in page
+    assert "/appointments/?date=2026-12-10" in page  # previous day
+    assert "/appointments/?date=2026-12-12" in page  # next day
+
+
+def test_day_page_timeline_geometry(desk, db, dr_lee, dr_han, kim):
+    """Hours run from the earliest start (Lee 09:00) to the latest end
+    (Han 18:00), 96 px an hour; a block's height is its length; a
+    cancelled visit is only in the table (decision 47)."""
+    add_appointment(db, kim, dr_lee, tomorrow_at(10, 30), 45)
+    add_appointment(db, kim, dr_lee, tomorrow_at(14), status="Cancelled")
+    db.session.commit()
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert "--mc-tl-height: 864px" in page  # 9 hours x 96 px
+    assert "top: 144px; height: 72px" in page  # 10:30, 45 min
+    assert page.count('class="mc-tl-block') == 1
+    assert "Cancelled</span>" in page  # still in the table
+
+
+def test_day_page_opens_on_today_with_now_line(sign_in, db, dr_lee,
+                                               monkeypatch):
+    # Clock first, then log in (or the idle logout ends the session).
+    monkeypatch.setattr(clock, "now_kst", lambda: NOW.replace(hour=13))
+    desk = sign_in("Receptionist")
+    for path in ("/appointments/", "/appointments/?date=not-a-date"):
+        page = desk.get(path).get_data(as_text=True)
+        assert "Thu 10 Dec 2026" in page and "Today" in page
+        assert 'class="mc-tl-now" style="top: 384px"' in page  # 13:00
+
+
+def test_day_page_without_doctors_or_visits(desk, db):
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert "No appointments on this day." in page
+    assert "mc-timeline" not in page
+
+
+@pytest.mark.parametrize("role", ["Admin", "Doctor", "Patient"])
+def test_day_and_cancel_return_403_for_other_roles(fixed_now, sign_in, db,
+                                                   dr_lee, kim, role):
+    """Only the Receptionist cancels (Section 3.2, FR-02)."""
+    appointment = add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    client = sign_in(role)
+    assert client.get("/appointments/").status_code == 403
+    path = f"/appointments/{appointment.id}/cancel"
+    assert client.get(path).status_code == 403
+    assert client.post(path).status_code == 403
+    assert db.session.get(Appointment, appointment.id).status == "Booked"
+
+
+def test_cancel_needs_csrf_token(app, desk, db, dr_lee, kim):
+    """The cancel form carries a token; a POST without one is refused."""
+    appointment = add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    app.config["WTF_CSRF_ENABLED"] = True
+    page = desk.get(f"/appointments/{appointment.id}/cancel")
+    assert 'name="csrf_token"' in page.get_data(as_text=True)
+    assert cancel(desk, appointment).status_code == 400
+    assert db.session.get(Appointment, appointment.id).status == "Booked"

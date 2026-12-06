@@ -1,10 +1,11 @@
 """Booking, cancelling and today's list (FR-09 to FR-13). US-06 to US-08.
 
-First draft (Section 8.1): the booking rules sit inside this route for
-now. Refactoring 1 moves them into AppointmentService, so the route only
-connects the page to the service; until then this file imports models,
-which the layering test forbids from the end of Increment 3."""
-from datetime import datetime, timedelta
+First draft (Section 8.1): the booking and cancel rules sit inside this
+route for now. Refactoring 1 moves them into AppointmentService, so the
+route only connects the page to the service; until then this file
+imports models, which the layering test forbids from the end of
+Increment 3."""
+from datetime import date, datetime, time, timedelta
 
 from flask import (Blueprint, abort, flash, redirect, render_template,
                    request, url_for)
@@ -26,6 +27,7 @@ patients = PatientService()
 staff = StaffService()
 
 MAX_DAYS_AHEAD = 60  # FR-11
+HOUR_PX = 96  # day timeline: 1 hour = 96 px (DESIGN.md §5)
 
 
 class BookingForm(FlaskForm):
@@ -81,8 +83,104 @@ def book():
             db.session.commit()
             flash(f"Booked: {patient.name} with {doctor.name}, "
                   f"{describe(appointment)}.", "success")
-            return redirect(url_for("appointments.book"))
+            return redirect(url_for("appointments.day",
+                                    date=start.date().isoformat()))
     return render_template("booking.html", form=form, error=error)
+
+
+@bp.get("/")
+def day():
+    """US-07: one day's appointments, as a timeline and a table with a
+    Cancel link on each Booked visit (FR-12)."""
+    if access.current_role() != "Receptionist":
+        abort(403)
+    shown = day_from(request.args.get("date"))
+    first = datetime.combine(shown, time())
+    appointments = (Appointment.query
+                    .filter(Appointment.start >= first,
+                            Appointment.start < first + timedelta(days=1))
+                    .order_by(Appointment.start, Appointment.id)
+                    .all())
+    return render_template(
+        "appointments_day.html", day=shown, appointments=appointments,
+        timeline=day_timeline(shown, appointments),
+        previous_day=shown - timedelta(days=1),
+        next_day=shown + timedelta(days=1),
+        is_today=shown == clock.today_kst())
+
+
+@bp.route("/<int:appointment_id>/cancel", methods=["GET", "POST"])
+def cancel(appointment_id):
+    """US-07: cancel a Booked appointment, also a past one (a no-show);
+    the time is free again (FR-12). GET asks first, POST cancels."""
+    if access.current_role() != "Receptionist":
+        abort(403)
+    appointment = db.session.get(Appointment, appointment_id) or abort(404)
+    back = url_for("appointments.day",
+                   date=appointment.start.date().isoformat())
+    if appointment.status != "Booked":
+        flash(f"This appointment is {appointment.status} and can't be "
+              f"cancelled.", "error")
+        return redirect(back)
+    if request.method == "GET":
+        return render_template("cancel_confirm.html",
+                               appointment=appointment,
+                               when=describe(appointment), back=back)
+    appointment.cancel()  # Booked -> Cancelled (Figure 4.5)
+    db.session.commit()
+    flash(f"Cancelled: {appointment.patient.name} with "
+          f"{appointment.doctor.name}, {describe(appointment)}. The time "
+          f"is free again.", "success")
+    return redirect(back)
+
+
+def day_from(text):
+    """The date in ?date=2026-12-11, or today if it is missing or
+    wrong."""
+    try:
+        return date.fromisoformat(text or "")
+    except ValueError:
+        return clock.today_kst()
+
+
+def day_timeline(shown, appointments):
+    """Columns and blocks for the day timeline (DESIGN.md §5). One column
+    per active doctor (plus any doctor with a visit that day); the hours
+    run from the earliest doctor start to the latest doctor end
+    (decision 47). Cancelled visits are only in the table, so a slot that
+    was booked again shows one block."""
+    doctors = {d.id: d for d in staff.list_doctors()}
+    for a in appointments:
+        doctors.setdefault(a.doctor_id, a.doctor)
+    if not doctors:
+        return None
+    columns = sorted(doctors.values(), key=lambda d: d.name)
+    first_hour = min(d.start_time.hour for d in columns)
+    last_hour = max(d.end_time.hour + (d.end_time.minute > 0)
+                    for d in columns)
+    top = datetime.combine(shown, time(first_hour))
+
+    def px(moment):
+        return round((moment - top).total_seconds() / 3600 * HOUR_PX)
+
+    def at(clock_time):
+        return datetime.combine(shown, clock_time)
+
+    return {
+        "hours": [(f"{h:02d}:00", (h - first_hour) * HOUR_PX)
+                  for h in range(first_hour, last_hour)],
+        "height": (last_hour - first_hour) * HOUR_PX,
+        "now_px": px(clock.now_kst()),
+        "columns": [{
+            "doctor": d,
+            "off_before": px(at(d.start_time)),
+            "off_after": px(at(d.end_time)),
+            "blocks": [{"appointment": a, "top": px(a.start),
+                        "height": px(a.end) - px(a.start)}
+                       for a in appointments
+                       if a.doctor_id == d.id and a.status != "Cancelled"],
+        } for d in columns],
+    }
 
 
 def describe(appointment):

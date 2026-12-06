@@ -1,0 +1,83 @@
+{# One day's appointments (US-07, FR-12), Receptionist only: the day
+   timeline (DESIGN.md §5, read-only) and a table with a Cancel link on
+   each Booked visit. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% set day_text = day.strftime('%a') ~ " " ~ day.day ~ " " ~ day.strftime('%b %Y') %}
+{% block title %}Appointments {{ day_text }}{% endblock %}
+{% block content %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1">Appointments{% if is_today %} · Today{% endif %}</p>
+    <h1 class="mc-num">{{ day_text }}</h1>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <a class="btn btn-secondary" href="{{ url_for('appointments.day', date=previous_day.isoformat()) }}">{{ icon('chevron-left', 'sm') }}Previous day</a>
+    <a class="btn btn-secondary" href="{{ url_for('appointments.day', date=next_day.isoformat()) }}">Next day{{ icon('chevron-right', 'sm') }}</a>
+    <a class="btn btn-primary" href="{{ url_for('appointments.book') }}">{{ icon('calendar-plus', 'sm') }}Book appointment</a>
+  </div>
+</div>
+
+{% if timeline %}
+<div class="mc-card mc-timeline-card mb-4">
+  <div class="mc-timeline" style="--mc-tl-height: {{ timeline.height }}px">
+    <div class="mc-tl-hours" aria-hidden="true">
+      <div class="mc-tl-head"></div>
+      <div class="mc-tl-body">
+        {% for label, top in timeline.hours %}<span class="mc-num" style="top: {{ top }}px">{{ label }}</span>{% endfor %}
+      </div>
+    </div>
+    {% for column in timeline.columns %}
+    <div class="mc-tl-col">
+      <div class="mc-tl-head">{{ column.doctor.name }}
+        <span class="mc-num">{{ column.doctor.start_time.strftime('%H:%M') }}–{{ column.doctor.end_time.strftime('%H:%M') }}</span></div>
+      <div class="mc-tl-body">
+        <div class="mc-tl-off" style="top: 0; height: {{ column.off_before }}px"></div>
+        <div class="mc-tl-off" style="top: {{ column.off_after }}px; bottom: 0"></div>
+        {% for block in column.blocks %}
+        {% set a = block.appointment %}
+        <div class="mc-tl-block mc-status-{{ a.status|lower }}" style="top: {{ block.top }}px; height: {{ block.height }}px">
+          <span class="mc-num">{{ a.start.strftime('%H:%M') }}</span> {{ a.patient.name }}
+        </div>
+        {% endfor %}
+        {% if is_today and 0 <= timeline.now_px <= timeline.height %}
+        <div class="mc-tl-now" style="top: {{ timeline.now_px }}px" aria-hidden="true"></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if appointments %}
+<div class="mc-table-card">
+  <table class="table mc-table">
+    <caption class="visually-hidden">Appointments on {{ day_text }}</caption>
+    <thead>
+      <tr><th scope="col" class="mc-num-col">Time</th><th scope="col">Patient</th><th scope="col">Doctor</th>
+          <th scope="col" class="mc-num-col">Length</th><th scope="col">Status</th>
+          <th scope="col" class="mc-actions"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for a in appointments %}
+      <tr>
+        <td class="mc-num-col">{{ a.start.strftime('%H:%M') }}–{{ a.end.strftime('%H:%M') }}</td>
+        <td><span class="mc-mono">{{ a.patient.patient_number }}</span> {{ a.patient.name }}</td>
+        <td>{{ a.doctor.name }}</td>
+        <td class="mc-num-col">{{ a.length }} min</td>
+        <td><span class="mc-pill mc-status-{{ a.status|lower }}">{{ a.status }}</span></td>
+        <td class="mc-actions">
+          {% if a.status == "Booked" %}
+          <a href="{{ url_for('appointments.cancel', appointment_id=a.id) }}">Cancel<span class="visually-hidden"> {{ a.patient.name }} at {{ a.start.strftime('%H:%M') }}</span></a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="mc-card"><p class="mb-0" role="status">No appointments on this day.</p></div>
+{% endif %}
+{% endblock %}
