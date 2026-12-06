@@ -539,6 +539,8 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-status-booked { color: var(--mc-booked); background: var(--mc-booked-bg); }
 .mc-status-completed { color: var(--mc-completed); background: var(--mc-completed-bg); }
 .mc-status-cancelled { color: var(--mc-cancelled); background: var(--mc-cancelled-bg); }
+.mc-status-unpaid { color: var(--mc-unpaid); background: var(--mc-unpaid-bg); }
+.mc-status-paid { color: var(--mc-paid); background: var(--mc-paid-bg); }
 .btn-danger-outline {
   --bs-btn-bg: var(--mc-surface);
   --bs-btn-border-color: var(--mc-error);
@@ -618,3 +620,76 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   margin-bottom: var(--mc-space-3);
 }
 .mc-rx-head { font-size: var(--mc-fs-xs); font-weight: 600; color: var(--mc-muted); margin-bottom: var(--mc-space-1); }
+
+/* --- Bill (US-10) --------------------------------------------------- */
+.mc-amount { font-size: var(--mc-fs-h1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-amount-form { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
+.mc-amount-form .form-control { max-width: 220px; text-align: right; }
+
+/* --- Portal page (US-11, DESIGN.md §6) ------------------------------ */
+.mc-portal-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mc-space-6);
+  align-items: center;
+}
+/* The photo slot: plain navy until a photo is chosen (decision 61). */
+.mc-portal-hero-panel {
+  min-height: 200px;
+  border-radius: 18px;
+  background: var(--mc-navy);
+}
+.mc-next-band {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-6);
+  padding: var(--mc-space-6);
+  border-radius: 18px;
+  background: var(--mc-navy);
+  color: var(--mc-surface);
+}
+.mc-on-navy { color: var(--mc-on-navy); }
+.mc-next-when { font-size: var(--mc-fs-h2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-date-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+  padding: var(--mc-space-3) var(--mc-space-4);
+  border-radius: 12px;
+  background: var(--mc-surface);
+  color: var(--mc-navy);
+  text-align: center;
+}
+.mc-date-tile-wd { color: var(--mc-copper-text); font-size: var(--mc-fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; }
+.mc-date-tile-day { font-size: 38px; font-weight: 700; line-height: 1.1; }
+.mc-date-tile-mon { font-size: var(--mc-fs-sm); font-weight: 600; }
+.mc-portal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.mc-portal-list { list-style: none; margin: 0; padding: 0; }
+.mc-portal-list > li { padding: var(--mc-space-3) 0; border-top: 1px solid var(--mc-border); }
+.mc-portal-list > li:first-child { border-top: 0; padding-top: 0; }
+.mc-med + .mc-med { margin-top: var(--mc-space-4); padding-top: var(--mc-space-4); border-top: 1px solid var(--mc-border); }
+.mc-progress {
+  height: 8px;
+  margin-top: var(--mc-space-2);
+  border-radius: var(--mc-radius-pill);
+  background: var(--mc-tint);
+  overflow: hidden;
+}
+.mc-progress > span { display: block; height: 100%; background: var(--mc-navy); }
+@media (max-width: 768px) {
+  .mc-portal-hero, .mc-portal-grid { grid-template-columns: 1fr; }
+  .mc-portal-hero-panel { min-height: 120px; }
+  .mc-next-band { flex-direction: column; align-items: flex-start; }
+}
+
+/* --- Admin dashboard (US-12) ----------------------------------------- */
+.mc-stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mc-space-5); }
+.mc-stat-label { margin: 0; color: var(--mc-muted); font-size: var(--mc-fs-sm); font-weight: 600; }
+.mc-stat-value { margin: var(--mc-space-1) 0; font-size: var(--mc-fs-display); font-weight: 700; color: var(--mc-navy); line-height: 1.15; }
+.mc-stat-note { margin: 0; color: var(--mc-muted); font-size: var(--mc-fs-sm); }
+@media (max-width: 768px) { .mc-stat-row { grid-template-columns: 1fr; } }

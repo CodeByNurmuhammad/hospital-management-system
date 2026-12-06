@@ -40,6 +40,11 @@
         <td class="mc-actions">
           {% if a.status == "Booked" %}
           <a href="{{ url_for('appointments.cancel', appointment_id=a.id) }}">Cancel<span class="visually-hidden"> {{ a.patient.name }} at {{ a.start.strftime('%H:%M') }}</span></a>
+          {% elif a.status == "Completed" and a.bill %}
+          <a href="{{ url_for('billing.detail', bill_id=a.bill.id) }}">Bill<span class="visually-hidden"> of {{ a.patient.name }} at {{ a.start.strftime('%H:%M') }}</span></a>
+          <span class="mc-pill mc-status-{{ a.bill.status|lower }} ms-2">{{ a.bill.status }}</span>
+          {% elif a.status == "Completed" %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('billing.create', appointment_id=a.id) }}">Create bill<span class="visually-hidden"> for {{ a.patient.name }} at {{ a.start.strftime('%H:%M') }}</span></a>
           {% endif %}
         </td>
       </tr>

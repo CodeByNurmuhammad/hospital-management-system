@@ -503,7 +503,9 @@ def test_day_page_shows_that_day_only(desk, db, dr_lee, dr_han, kim, park):
     assert "Fri 11 Dec 2026" in page
     assert page.count('class="mc-tl-col"') == 2  # Han and Lee
     assert "10:00–10:45" in page and "11:00–11:30" in page
-    assert page.count("Park Seo-yeon") == 2  # timeline block + table row
+    # Timeline block, table row and the "Create bill" link's label (US-10).
+    assert page.count("Park Seo-yeon") == 3
+    assert f"/bills/new/{done.id}" in page
     assert f"/appointments/{booked_one.id}/cancel" in page
     assert f"/appointments/{done.id}/cancel" not in page
     assert "/appointments/?date=2026-12-10" in page  # previous day

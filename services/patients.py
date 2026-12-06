@@ -165,6 +165,12 @@ class PatientService:
         """One patient, or None."""
         return self.db.session.get(Patient, patient_id)
 
+    def for_user(self, user):
+        """The patient whose portal login this is, or None (US-11). The
+        portal always starts from the logged-in user, never from an ID in
+        the URL (FR-19)."""
+        return Patient.query.filter_by(user_id=user.id).first()
+
     def get_by_number(self, number):
         """The patient with this patient number (P00001), or None. Small
         letters and spaces around it are allowed (US-06 booking form)."""

@@ -230,3 +230,48 @@ followed everywhere in the code and the tests.
     The login, logout, change-password and home routes have no
     `@require_role`: they are for any logged-in user (login for anyone),
     and they keep their own "not logged in -> login page" check.
+
+## Added in Increment 4
+
+57. **Billing (US-10, FR-16, FR-17):** the rules live in `BillingService`.
+    A Completed row on the Receptionist's day page links to "Create bill",
+    or to its bill with the status pill. Only a Completed appointment can
+    be billed. Opening "Create bill" for an appointment that already has
+    one goes to that bill; the service also refuses a second bill, and
+    the unique `appointment_id` column is the last guard.
+58. **The amount (A3):** whole won, typed as digits with or without
+    thousands commas (`45000` or `45,000`), from 1 to 10,000,000. Spaces
+    inside, decimals, signs, `₩` or wrongly placed commas are refused with
+    "Amount: use a whole number of won from 1 to 10,000,000." Amounts are
+    shown as "45,000 KRW".
+59. **Mark paid** saves `clock.today_kst()` as the payment date (decision
+    16). It is one button without a confirmation page, because it is the
+    normal end of checkout; the Danger button stays reserved for
+    cancelling (DESIGN.md §5). A Paid bill shows no forms ("This bill is
+    Paid and final."); trying anyway gives "A Paid bill can't be changed."
+    or "This bill is already Paid." (A6).
+60. **Portal and FR-19:** the portal is one read-only page at `/portal/`.
+    It takes the patient from the session (`PatientService.for_user`),
+    never from the URL, so no address can point at another patient;
+    query strings are ignored. Every staff URL that carries a patient,
+    appointment or bill ID answers 403 to a Patient (`@require_role`), and
+    the portal itself accepts only GET (any other method gives 405). It
+    shows Booked appointments from now on (the first one in the navy
+    band), medicines still running today with "Day n of m" (decision 3),
+    bills with their pills, and past visits newest first. A Patient
+    login without patient details sees the empty page.
+61. **Portal photo:** none for now (the user's choice). The photo slot is
+    a plain navy panel, so the page looks finished; the photo is chosen
+    from Unsplash at the end of the project and set as that panel's
+    background. Nothing was downloaded.
+62. **Dashboard count (US-12, FR-20):** "today's appointments" means
+    every appointment of today except Cancelled ones, so Booked and
+    Completed both count (`AppointmentService.clinic_day`). This differs
+    on purpose from the doctor's today list (decision 1: Booked only):
+    the doctor needs the visits still to come, while the Admin needs the
+    clinic's whole day. "Unpaid bills" counts every Unpaid bill, whatever
+    its date (`BillingService.unpaid_count`).
+63. **No patient names on the dashboard:** the permission matrix gives the
+    Admin no patient details, so the table shows time, doctor, length
+    and status only. `home_placeholder.html` was removed: no page uses it
+    any more.

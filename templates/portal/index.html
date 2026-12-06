@@ -1,10 +1,113 @@
-{# The patient portal's first page. A placeholder until US-11. #}
+{# The patient portal (US-11, FR-18, FR-19, DESIGN.md §6). Read-only:
+   no forms and no buttons that change data. Everything shown belongs to
+   the logged-in patient. #}
 {% extends "base_portal.html" %}
+{% from "_macros.html" import icon %}
+{% macro day(d) %}{{ d.strftime('%a') }} {{ d.day }} {{ d.strftime('%b %Y') }}{% endmacro %}
 {% block title %}My records{% endblock %}
 {% block content %}
-<h1 class="mc-display">Hello, {{ current_user.name }}</h1>
-<div class="mc-card">
-  <p class="mb-0 mc-muted">Your appointments, medicines and bills are
-    shown here from US-11.</p>
+<section class="mc-portal-hero">
+  <div>
+    <p class="mc-eyebrow mb-2">My records</p>
+    <h1 class="mc-display">Hello, {{ current_user.name }}</h1>
+    {% if patient %}<p class="mb-0 mc-muted">Patient number <span class="mc-mono">{{ patient.patient_number }}</span></p>{% endif %}
+  </div>
+  {# The photo slot (DESIGN.md §7). Plain navy until the photo is chosen
+     (decision 61). #}
+  <div class="mc-portal-hero-panel" aria-hidden="true"></div>
+</section>
+
+{% set next = upcoming[0] if upcoming else None %}
+<section aria-labelledby="next-title">
+  {% if next %}
+  <div class="mc-next-band">
+    <div class="mc-date-tile">
+      <span class="mc-date-tile-wd">{{ next.start.strftime('%a') }}</span>
+      <span class="mc-date-tile-day">{{ next.start.day }}</span>
+      <span class="mc-date-tile-mon">{{ next.start.strftime('%b') }}</span>
+    </div>
+    <div>
+      <p class="mc-eyebrow mc-on-navy mb-1" id="next-title">Next appointment</p>
+      <p class="mc-next-when mb-1">{{ day(next.start) }}, {{ next.start.strftime('%H:%M') }}–{{ next.end.strftime('%H:%M') }}</p>
+      <p class="mb-2">{{ next.doctor.name }}, {{ next.doctor.specialty }}</p>
+      <p class="mb-0 mc-on-navy">Need a different time? Please speak to reception.</p>
+    </div>
+  </div>
+  {% if upcoming|length > 1 %}
+  <div class="mc-card mt-3">
+    <h2 class="h5">Later appointments</h2>
+    <ul class="mc-portal-list">
+      {% for a in upcoming[1:] %}
+      <li><span class="mc-num">{{ day(a.start) }}, {{ a.start.strftime('%H:%M') }}</span> <span class="mc-muted">with {{ a.doctor.name }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="mc-card">
+    <h2 class="h5" id="next-title">Next appointment</h2>
+    <p class="mb-0 mc-muted">No appointments booked. Please speak to reception to book one.</p>
+  </div>
+  {% endif %}
+</section>
+
+<div class="mc-portal-grid">
+  <section class="mc-card" aria-labelledby="med-title">
+    <h2 class="h5" id="med-title">{{ icon('pill') }} Current medicines</h2>
+    {% for line, n in medicines %}
+    <div class="mc-med">
+      <div class="d-flex justify-content-between gap-3">
+        <strong>{{ line.medicine }}</strong>
+        <span class="mc-num mc-muted">Day {{ n }} of {{ line.days }}</span>
+      </div>
+      <div class="mc-muted">{{ line.dose }}</div>
+      <div class="mc-progress" role="progressbar" aria-label="{{ line.medicine }}: day {{ n }} of {{ line.days }}"
+           aria-valuemin="1" aria-valuemax="{{ line.days }}" aria-valuenow="{{ n }}">
+        <span style="width: {{ (100 * n / line.days)|round|int }}%"></span>
+      </div>
+    </div>
+    {% else %}
+    <p class="mb-0 mc-muted">No medicines to take right now.</p>
+    {% endfor %}
+  </section>
+
+  <section class="mc-card" aria-labelledby="bill-title">
+    <h2 class="h5" id="bill-title">{{ icon('receipt') }} Bills</h2>
+    {% if bills %}
+    <ul class="mc-portal-list">
+      {% for b in bills %}
+      <li class="d-flex justify-content-between align-items-center gap-3">
+        <span>
+          <span class="mc-num">{{ "{:,}".format(b.amount) }} KRW</span>
+          <span class="mc-muted d-block">Visit {{ day(b.appointment.start) }}{% if b.paid_date %}, paid {{ day(b.paid_date) }}{% endif %}</span>
+        </span>
+        <span class="mc-pill mc-status-{{ b.status|lower }}">{{ b.status }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mb-0 mc-muted">No bills.</p>
+    {% endif %}
+  </section>
 </div>
+
+<section class="mc-card" aria-labelledby="visits-title">
+  <h2 class="h5" id="visits-title">{{ icon('clipboard-list') }} Past visits</h2>
+  {% if visits %}
+  <ul class="mc-portal-list">
+    {% for c in visits %}
+    <li>
+      <p class="mb-1"><span class="mc-num">{{ day(c.appointment.start) }}</span> <span class="mc-muted">with {{ c.appointment.doctor.name }}</span></p>
+      <p class="mb-1"><strong>{{ c.diagnosis }}</strong></p>
+      {% if c.notes %}<p class="mb-1 mc-muted">{{ c.notes }}</p>{% endif %}
+      {% for line in c.prescriptions %}
+      <p class="mb-0 mc-muted">{{ line.medicine }}, {{ line.dose }}, {{ line.days }} {{ "day" if line.days == 1 else "days" }}</p>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mb-0 mc-muted">No visits recorded yet.</p>
+  {% endif %}
+</section>
 {% endblock %}

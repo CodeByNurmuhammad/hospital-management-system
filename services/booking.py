@@ -116,3 +116,25 @@ class AppointmentService:
                         Appointment.start < first + timedelta(days=1))
                 .order_by(Appointment.start)
                 .all())
+
+    def upcoming(self, patient, now):
+        """The patient's Booked appointments from now on, soonest first
+        (US-11 portal)."""
+        return (Appointment.query
+                .filter(Appointment.patient_id == patient.id,
+                        Appointment.status == "Booked",
+                        Appointment.start >= now)
+                .order_by(Appointment.start)
+                .all())
+
+    def clinic_day(self, day):
+        """Every appointment of the day that is not Cancelled, any doctor,
+        by time (US-12 dashboard, decision 62). Unlike a doctor's list
+        (decision 1: Booked only), Completed visits count too."""
+        first = datetime.combine(day, time())
+        return (Appointment.query
+                .filter(Appointment.status != "Cancelled",
+                        Appointment.start >= first,
+                        Appointment.start < first + timedelta(days=1))
+                .order_by(Appointment.start, Appointment.id)
+                .all())
