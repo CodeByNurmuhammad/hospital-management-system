@@ -55,8 +55,7 @@ def book():
         length = form.length.data
         if patient is None:
             error = "Patient number: no patient has this number."
-        elif Appointment.query.filter_by(doctor_id=doctor.id, start=start,
-                                         status="Booked").first():
+        elif Appointment.find_overlap(doctor, start, length):
             error = "Doctor already booked"
         else:
             appointment = Appointment(patient=patient, doctor=doctor,
