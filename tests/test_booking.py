@@ -173,3 +173,15 @@ def test_rejects_partial_overlap(desk, db, dr_lee, kim, park, hour, minute):
     response = book(desk, park, dr_lee, tomorrow_at(hour, minute))
     assert "Doctor already booked" in response.get_data(as_text=True)
     assert [a.patient for a in booked(dr_lee)] == [kim]
+
+
+def test_accepts_back_to_back(desk, db, dr_lee, kim, park):
+    """3. Kim has Dr. Lee 10:00-10:30; Park right before (09:30) and right
+    after (10:30) shares no minute with Kim, so both are accepted
+    (FR-10)."""
+    book(desk, kim, dr_lee, tomorrow_at(10))
+    assert book(desk, park, dr_lee, tomorrow_at(9, 30)).status_code == 302
+    assert book(desk, park, dr_lee, tomorrow_at(10, 30)).status_code == 302
+    assert [(a.patient, a.start) for a in booked(dr_lee)] == [
+        (park, tomorrow_at(9, 30)), (kim, tomorrow_at(10)),
+        (park, tomorrow_at(10, 30))]
