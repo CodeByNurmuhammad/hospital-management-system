@@ -46,10 +46,11 @@ followed everywhere in the code and the tests.
 
 ## Added in Increment 1 (US-01)
 
-17. **Role checks until Refactoring 2:** each route checks its own role
-    (`if access.current_role() != "Admin": abort(403)`). The
-    `@require_role` decorator replaces these copies in Refactoring 2 at the
-    end of Increment 3 (Section 8.1, Figure 8.5), in its own commit.
+17. **Role checks:** every page route names its role with
+    `@require_role("Admin")` from `services/access.py`; any other role
+    gets HTTP 403. In Increments 1 to 3 each route copied its own check
+    (`if access.current_role() != "Admin": abort(403)`); Refactoring 2
+    replaced the copies in its own commit (Section 8.1, Figure 8.5).
 18. **Placeholder first pages** sit in the blueprint that will own the real
     page, so later stories replace them in place: `/dashboard/` (Admin,
     US-12), `/patients/` (Receptionist, US-04), `/consultations/today`
@@ -114,7 +115,7 @@ followed everywhere in the code and the tests.
 35. **Who may do what with patients (Section 3.2):** search is open to
     the Receptionist and the Doctor (FR-07); viewing and editing the
     personal details is Receptionist only (FR-08). The Doctor's list has
-    no details link; the Doctor reads a patient's history from US-09.
+    no details link; from US-09 it links to the patient's history.
 36. **Search (FR-07):** the text is matched anywhere in the name (any
     case) or the phone; a phone typed without dashes also matches. % and
     _ match themselves. Results are sorted by name, the first 50 are shown
@@ -162,12 +163,9 @@ followed everywhere in the code and the tests.
     test_concurrent_overlapping_bookings fails (both bookings saved).
     The past-time and working-hours rules of FR-11, which none of the 7
     tests covers, got their own red and green pair.
-45. **Temporary layering exception:** until Refactoring 1,
-    `routes/appointments.py` imports `models` because the booking rules
-    sit in the route (Section 8.1, the "before" code). The same holds for
-    cancelling and the day list (US-07); Refactoring 1 moves both into
-    AppointmentService. The layering test that forbids this is switched
-    on after both refactorings.
+45. *(Removed at the end of Increment 3. It allowed
+    `routes/appointments.py` to import models until Refactoring 1; the
+    number stays so that 46 to 55 keep theirs.)*
 46. **Cancelling (US-07, FR-12):** the Receptionist opens the day page,
     clicks "Cancel" on a Booked visit, and confirms on a page of its own
     with the red "Cancel appointment" button (the only Danger button,
@@ -184,3 +182,51 @@ followed everywhere in the code and the tests.
 48. **Day page:** Receptionist only, at `/appointments/`. It opens on
     today; `?date=2026-12-11` opens another day, and a wrong date opens
     today. Previous-day and next-day links move one calendar day.
+49. **`AppointmentService.todays_list(doctor, today)`** is written in the
+    service from the start (US-08), as Section 6.1 names it. It only reads;
+    the booking and cancel rules that Refactoring 1 moves are the ones of
+    US-06 and US-07.
+50. **The doctor's Today page (US-08, FR-13):** the logged-in doctor's
+    own Booked visits of today, sorted by time, as a one-column timeline
+    and a table. A visit whose time has passed stays on the list while it
+    is Booked (the doctor may still record it, or the Receptionist cancels
+    a no-show). An empty list says "No more appointments today." A Doctor
+    login without a Doctor record (only made in tests) sees an empty list.
+51. **One timeline for two pages:** `templates/_timeline.html` and
+    `day_timeline(day, appointments, doctors)` are shared by the day page
+    (all active doctors) and the Today page (the doctor alone).
+52. **`ConsultationService` holds the FR-15 rules from the start** (US-09),
+    as the handoff names `record_visit(doctor, appointment, today)`;
+    Refactoring 1 is only about the booking and cancel rules.
+    `routes/consultations.py` never imports models.
+53. **Who may record a visit (FR-15, A6):** another doctor's appointment
+    answers HTTP 403, because the permission matrix allows recording only
+    for the doctor's own appointments; the service refuses it too, as a
+    second guard. Another date ("A visit is recorded on its own date
+    (...)") and a Completed or Cancelled appointment ("This appointment is
+    <status> and can't be recorded.") send the doctor back to Today with
+    the reason. A visit may be recorded at any time on its date.
+54. **The record-visit form:** diagnosis is required (1 to 1,000
+    characters), notes are optional (at most 2,000). There are 5
+    prescription rows (medicine, dose, days); empty rows are skipped, so a
+    visit may have no prescription. In a used row every field is needed:
+    medicine and dose at most 100 characters (the column sizes), days a
+    whole number from 1 to 365. Every wrong field is named at once. The
+    consultation, its prescriptions and the Completed status are saved in
+    one transaction.
+55. **History page (FR-14):** Doctor only, for any patient, newest first
+    (by appointment start). Each consultation shows date and time, doctor,
+    diagnosis, notes and prescription lines. It opens from the Today list
+    and from the Doctor's patient search. Besides `consult.html` (the Today
+    page), the consultation pages are `history.html` and
+    `record_visit.html`, like `appointments_day.html` and
+    `cancel_confirm.html` next to `booking.html`.
+56. **Layering test (NFR-07), on from the end of Increment 3:**
+    `test_no_file_in_routes_imports_from_models` (in `test_auth.py`, with
+    the role tests) reads every file in `routes/` and fails on any import
+    of `models`, also inside a function. CI runs it on every push. Routes
+    reach data only through services; `routes/timeline.py` is a view
+    helper without model imports, so no route imports another route.
+    The login, logout, change-password and home routes have no
+    `@require_role`: they are for any logged-in user (login for anyone),
+    and they keep their own "not logged in -> login page" check.

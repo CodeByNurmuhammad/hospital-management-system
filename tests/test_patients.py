@@ -233,7 +233,9 @@ def test_doctor_can_search_patients_but_not_open_details(sign_in, kim):
     client = sign_in("Doctor")
     response = client.get("/patients/?q=Min")
     assert names_listed(response) == ["Kim Min-jun"]
-    assert b"/patients/1" not in response.data  # no details link
+    assert b'href="/patients/1"' not in response.data  # no details link
+    # ...but a link to the history (US-09, FR-14).
+    assert b'href="/consultations/patients/1/history"' in response.data
     assert client.get(f"/patients/{kim.id}").status_code == 403
 
 

@@ -10,11 +10,10 @@ from wtforms import (BooleanField, DateField, SelectChoice, SelectField,
                      StringField)
 from wtforms.validators import Optional
 
-from services.access import AccessCheck
+from services.access import require_role
 from services.patients import DuplicatePatient, PatientError, PatientService
 
 bp = Blueprint("patients", __name__, url_prefix="/patients")
-access = AccessCheck()
 patients = PatientService()
 
 
@@ -33,10 +32,9 @@ class PatientForm(FlaskForm):
 
 
 @bp.get("/")
+@require_role("Receptionist", "Doctor")
 def index():
     """US-05: search by part of the name or the phone (FR-07)."""
-    if access.current_role() not in ("Receptionist", "Doctor"):
-        abort(403)
     text = request.args.get("q", "")
     found, more = patients.search(text)
     return render_template("patients/index.html", text=text.strip(),
@@ -44,11 +42,10 @@ def index():
 
 
 @bp.route("/new", methods=["GET", "POST"])
+@require_role("Receptionist")
 def register():
     """US-04: register a patient and create the portal login (FR-05,
     FR-06)."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     form = PatientForm()
     errors, duplicates = {}, []
     if form.validate_on_submit():
@@ -75,19 +72,17 @@ def register():
 
 
 @bp.get("/<int:patient_id>")
+@require_role("Receptionist")
 def detail(patient_id):
     """US-05: view the personal details (FR-08)."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     patient = patients.get(patient_id) or abort(404)
     return render_template("patients/detail.html", patient=patient)
 
 
 @bp.route("/<int:patient_id>/edit", methods=["GET", "POST"])
+@require_role("Receptionist")
 def edit(patient_id):
     """US-05: edit the personal details (FR-08)."""
-    if access.current_role() != "Receptionist":
-        abort(403)
     patient = patients.get(patient_id) or abort(404)
     form = PatientForm(data=None if request.method == "POST" else {
         "name": patient.name, "birth_date": patient.birth_date,

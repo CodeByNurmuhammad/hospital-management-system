@@ -15,6 +15,7 @@ from config import TestConfig
 from models import Appointment, Patient
 from models import db as _db
 from services import clock
+from services.booking import AppointmentService, BookingError
 from seed_fake_data import (add_appointment, add_doctor, add_patient,
                             add_user, seed_patients)
 
@@ -563,3 +564,27 @@ def test_cancel_needs_csrf_token(app, desk, db, dr_lee, kim):
     assert 'name="csrf_token"' in page.get_data(as_text=True)
     assert cancel(desk, appointment).status_code == 400
     assert db.session.get(Appointment, appointment.id).status == "Booked"
+
+
+# --- AppointmentService.check_date() (component test, decision 43) -----
+
+@pytest.mark.parametrize("start, reason", [
+    (datetime(2026, 12, 12, 10, 0), "Closed on Saturday and Sunday"),
+    (datetime(2026, 12, 13, 10, 0), "Closed on Saturday and Sunday"),
+    (NOW + timedelta(days=61, hours=2), "More than 60 days ahead"),
+    (NOW - timedelta(minutes=1), "Time is in the past"),  # earlier today
+])
+def test_check_date_rejects(db, fixed_now, start, reason):
+    """check_date(t) rejects a Saturday, a Sunday, a start 61 days ahead
+    and a time one minute ago (FR-11, Section 7.1 test 7)."""
+    with pytest.raises(BookingError, match=reason):
+        AppointmentService(db).check_date(start)
+
+
+@pytest.mark.parametrize("start", [
+    datetime(2026, 12, 14, 10, 0),       # the next Monday
+    NOW + timedelta(days=60, hours=2),   # exactly 60 days ahead (Mon)
+    NOW,                                 # now itself is not the past
+])
+def test_check_date_accepts(db, fixed_now, start):
+    assert AppointmentService(db).check_date(start) is None

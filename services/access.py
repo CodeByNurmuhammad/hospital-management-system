@@ -6,14 +6,16 @@ holds three things: the user's id, their role and the time of their last
 request ("last_seen", KST). Every "now" comes from clock.now_kst(), so
 the idle-logout tests can move the clock.
 
-Role checks: in Increments 1 to 3 each route checks its own role, e.g.
-``if access.current_role() != "Admin": abort(403)``. The @require_role
-decorator replaces those copies in Refactoring 2 at the end of
-Increment 3 (documentation Section 8.1, Figure 8.5).
+Role checks: every route names its role with the @require_role
+decorator below, e.g. ``@require_role("Admin")``; any other role gets
+HTTP 403 (FR-02, NFR-04). Refactoring 2 (Section 8.1, Figure 8.5)
+replaced the role check that each route used to copy.
 """
 from datetime import datetime, timedelta
+from functools import wraps
 
-from flask import current_app, flash, redirect, request, session, url_for
+from flask import (abort, current_app, flash, redirect, request, session,
+                   url_for)
 
 from models import User, db
 from services import clock
@@ -36,6 +38,37 @@ OPEN_ENDPOINTS = {"auth.login", "static"}
 
 # The only pages a user with a temporary password may open (FR-21).
 PASSWORD_CHANGE_ENDPOINTS = {"auth.change_password", "auth.logout"}
+
+
+# The four roles of the permission matrix (Section 3.2).
+ROLES = ("Admin", "Receptionist", "Doctor", "Patient")
+
+
+def require_role(*roles):
+    """Decorator: the route may only be used by these roles; any other
+    logged-in role gets HTTP 403 (FR-02). Put it under @bp.get/@bp.route:
+
+        @bp.get("/today")
+        @require_role("Doctor")
+        def today(): ...
+
+    Logging in is checked before every request (check_request), so the
+    decorator only compares the role. A role name that doesn't exist is
+    a programming mistake and fails when the app starts.
+    """
+    unknown = [role for role in roles if role not in ROLES]
+    if not roles or unknown:
+        raise ValueError(f"require_role needs roles from {ROLES}, "
+                         f"got {roles}")
+
+    def decorator(view):
+        @wraps(view)
+        def checked(*args, **kwargs):
+            if AccessCheck().current_role() not in roles:
+                abort(403)
+            return view(*args, **kwargs)
+        return checked
+    return decorator
 
 
 class AccessError(Exception):

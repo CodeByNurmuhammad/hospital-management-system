@@ -119,6 +119,13 @@ class StaffService:
                 .order_by(User.name)
                 .all())
 
+    def doctor_for(self, user):
+        """The Doctor record of a login account, or None (US-08: the
+        logged-in doctor's own list)."""
+        if user is None:
+            return None
+        return Doctor.query.filter_by(user_id=user.id).first()
+
     # --- staff accounts (FR-04, US-03) -------------------------------------
 
     def create_staff(self, name, username, role):

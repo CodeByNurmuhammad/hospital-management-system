@@ -1,0 +1,50 @@
+{# Record a visit (US-09, FR-15): diagnosis, notes and up to five
+   prescription rows. Saving sets the appointment to Completed. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Record visit{% endblock %}
+{% block content %}
+{% set p = appointment.patient %}
+<div class="mc-page-head">
+  <div>
+    <p class="mc-eyebrow mb-1 mc-num">{{ appointment.start.strftime('%H:%M') }}–{{ appointment.end.strftime('%H:%M') }} · <span class="mc-mono">{{ p.patient_number }}</span></p>
+    <h1>Record visit: {{ p.name }}</h1>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('consultations.history', patient_id=p.id) }}">History</a>
+</div>
+<div class="mc-card mc-record-card">
+  {% if errors %}
+  <div class="mc-flash mc-flash-error" role="alert">
+    {{ icon('circle-alert') }}
+    <ul class="mb-0 ps-3">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('consultations.record', appointment_id=appointment.id) }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="mb-4">
+      {{ form.diagnosis.label(class="form-label") }}
+      {{ form.diagnosis(class="form-control", rows=3) }}
+    </div>
+    <div class="mb-4">
+      {{ form.notes.label(class="form-label") }}
+      {{ form.notes(class="form-control", rows=3) }}
+    </div>
+    <fieldset class="mb-4">
+      <legend class="form-label">Prescription (optional)</legend>
+      <div class="mc-rx-row mc-rx-head" aria-hidden="true"><span>Medicine</span><span>Dose</span><span>Days</span></div>
+      {% for medicine, dose, days in rows %}
+      <div class="mc-rx-row">
+        {{ medicine(class="form-control", autocomplete="off", **{"aria-label": "Prescription " ~ loop.index ~ ", medicine"}) }}
+        {{ dose(class="form-control", autocomplete="off", **{"aria-label": "Prescription " ~ loop.index ~ ", dose"}) }}
+        {{ days(class="form-control mc-num", inputmode="numeric", autocomplete="off", **{"aria-label": "Prescription " ~ loop.index ~ ", days"}) }}
+      </div>
+      {% endfor %}
+      <div class="form-text">Day 1 is the visit day. Leave unused rows empty.</div>
+    </fieldset>
+    <div class="d-flex align-items-center gap-3">
+      <button type="submit" class="btn btn-primary">Save and complete visit</button>
+      <a class="btn btn-quiet" href="{{ url_for('consultations.today') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

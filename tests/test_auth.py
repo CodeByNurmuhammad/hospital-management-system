@@ -4,8 +4,10 @@ Increment 0 added the smoke tests for the app and the User model tests.
 US-01 adds one test per acceptance criterion (Section 3.1), the security
 tests of Section 7.2 and the role tests for every page that exists now.
 """
+import ast
 import re
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import inspect, text
@@ -17,7 +19,7 @@ from models import User
 from models import db as _db
 from seed_fake_data import FAKE_TEMP_PASSWORD, add_user
 from services import clock
-from services.access import LOGIN_ERROR
+from services.access import LOGIN_ERROR, require_role
 
 
 def test_app_starts_with_test_config(app):
@@ -425,3 +427,53 @@ def test_every_failed_login_shows_the_same_message(client, db, case):
                         r'</span><span>([^<]*)</span>', page)
     assert errors == [LOGIN_ERROR]
     assert goes_to(client.get("/patients/"), "/login")
+
+
+# --- Layering test (NFR-07, Section 8.1): routes never import models ---
+
+ROUTES_DIR = Path(__file__).resolve().parent.parent / "routes"
+
+
+def imports_from_models(source):
+    """The lines of source that import models (also inside a function)."""
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        elif isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        else:
+            continue
+        if any(name == "models" or name.startswith("models.")
+               for name in names):
+            lines.append(node.lineno)
+    return lines
+
+
+def test_no_file_in_routes_imports_from_models():
+    """Calls only go down one layer: routes -> services -> models
+    (Figure 5.3). Switched on after Refactorings 1 and 2."""
+    files = sorted(ROUTES_DIR.glob("*.py"))
+    assert len(files) >= 9  # the 8 blueprints, __init__ and timeline
+    offenders = {f.name: imports_from_models(f.read_text(encoding="utf-8"))
+                 for f in files}
+    assert {name: lines for name, lines in offenders.items() if lines} == {}
+
+
+def test_layering_check_finds_a_models_import():
+    """The check itself works: it finds the 'before' code of Figure 8.4."""
+    before = ("from flask import Blueprint\n"
+              "from models import Appointment, db\n"
+              "def book():\n"
+              "    import models.appointment\n")
+    assert imports_from_models(before) == [2, 4]
+    assert imports_from_models("from services.booking import "
+                               "AppointmentService\n") == []
+
+
+@pytest.mark.parametrize("roles", [(), ("Nurse",), ("Doctor", "doctor")])
+def test_require_role_refuses_unknown_role_names(roles):
+    """A mistyped role would lock everyone out of a page, so the
+    decorator refuses it when the app starts (Refactoring 2)."""
+    with pytest.raises(ValueError, match="require_role needs roles"):
+        require_role(*roles)
