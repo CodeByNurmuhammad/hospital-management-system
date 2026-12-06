@@ -132,3 +132,38 @@ followed everywhere in the code and the tests.
     Admin's own account, so the clinic can't be locked out by mistake.
     Patients are not staff and can't be deactivated here. There is no
     "reactivate" in v1.0: FR-04 doesn't ask for it.
+
+## Added in Increment 3
+
+40. **Booking form (US-06):** the Receptionist types the patient number
+    (small letters and spaces are allowed), picks a doctor from the
+    booking list (decision 29: active doctors only), a date, a start time
+    (any minute) and a length of 30, 45 or 60 minutes. The patient page
+    has a "Book appointment" button that fills in the patient number.
+41. **Order of the booking checks and their reasons** (Figure 4.3): first
+    the date ("Time is in the past", "Closed on Saturday and Sunday",
+    "More than 60 days ahead"), then the doctor's hours ("Outside working
+    hours", with the doctor's hours), then the doctor overlap ("Doctor
+    already booked") and the patient overlap ("Patient already booked").
+    The first rule that fails is shown at the top of the form, and
+    nothing is saved.
+42. **After a booking** the page comes back empty with the message
+    "Booked: <patient> with <doctor>, <day>, <start>–<end>." The day
+    timeline of DESIGN.md §5 is built with US-07, where the Receptionist
+    also needs the day's appointments to cancel one.
+43. **Booking tests go through the page** (Flask test client as a
+    Receptionist), so test_booking.py stays the same when the rules move
+    into AppointmentService (Refactoring 1). After that refactoring a
+    component test of `AppointmentService.check_date()` is added.
+44. **Red, then green:** each US-06 test was committed alone before its
+    code. test_accepts_back_to_back, test_accepts_other_doctor_same_time
+    and test_concurrent_overlapping_bookings were already green on their
+    first run (the code of an earlier test already covered them); their
+    commits say so. With the BEGIN IMMEDIATE listener switched off,
+    test_concurrent_overlapping_bookings fails (both bookings saved).
+    The past-time and working-hours rules of FR-11, which none of the 7
+    tests covers, got their own red and green pair.
+45. **Temporary layering exception:** until Refactoring 1,
+    `routes/appointments.py` imports `models` because the booking rules
+    sit in the route (Section 8.1, the "before" code). The layering test
+    that forbids this is switched on after both refactorings.
