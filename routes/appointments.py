@@ -57,6 +57,8 @@ def book():
             error = "Patient number: no patient has this number."
         elif Appointment.find_overlap(doctor, start, length):
             error = "Doctor already booked"
+        elif Appointment.find_patient_overlap(patient, start, length):
+            error = "Patient already booked"
         else:
             appointment = Appointment(patient=patient, doctor=doctor,
                                       start=start, length=length)
