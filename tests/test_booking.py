@@ -261,3 +261,13 @@ def test_concurrent_overlapping_bookings(file_app):
     with file_app.app_context():
         assert len(booked()) == 1
     assert sorted(status_codes) == [200, 302]  # one refused, one saved
+
+
+def test_rejects_patient_overlap_two_doctors(desk, db, dr_lee, dr_han,
+                                             kim):
+    """6. Kim has Dr. Han 10:00-10:30; Kim with Dr. Lee at 10:15 is
+    rejected, because one patient can't be in two rooms (FR-10b)."""
+    book(desk, kim, dr_han, tomorrow_at(10))
+    response = book(desk, kim, dr_lee, tomorrow_at(10, 15))
+    assert "Patient already booked" in response.get_data(as_text=True)
+    assert [a.doctor for a in booked(patient=kim)] == [dr_han]
