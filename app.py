@@ -44,7 +44,8 @@ def create_app(config=Config):
 
 def register_access(app):
     """Login, idle logout and forced password change before every request
-    (FR-01, FR-21), the 403 page (FR-02) and no-store on portal pages."""
+    (FR-01, FR-21), the 403 and 404 pages (FR-02) and no-store on portal
+    pages."""
     access = AccessCheck()
     app.before_request(access.check_request)
     app.after_request(access.add_no_store)
@@ -52,6 +53,10 @@ def register_access(app):
     @app.errorhandler(403)
     def access_denied(error):
         return render_template("403.html"), 403
+
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template("404.html"), 404
 
     @app.context_processor
     def page_globals():

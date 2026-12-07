@@ -194,6 +194,27 @@ def test_staff_session_is_not_ended_after_2_minutes(client, db, fake_now):
     assert client.get("/consultations/today").status_code == 200
 
 
+@pytest.mark.parametrize("role", ROLES)
+def test_unknown_page_shows_the_designed_404(client, db, role):
+    """A wrong address shows a plain card with one "Back to home" button,
+    like the 403 page, inside the app's design (UI review finding 15)."""
+    make_user(db, role)
+    log_in(client, f"test.{role.lower()}")
+    response = client.get("/no-such-page")
+    page = response.get_data(as_text=True)
+    assert response.status_code == 404
+    assert "Page not found" in page
+    assert "medicore.css" in page
+    assert f'href="{HOME_PAGES[role]}"' in page
+    assert page.count("Back to home") == 1
+
+
+def test_unknown_page_before_login_goes_to_login(client, db):
+    """Signed out, the login check comes first: a wrong address leads to
+    the login page, so the 404 page never shows who is not logged in."""
+    assert goes_to(client.get("/no-such-page"), "/login")
+
+
 def test_signed_out_message_is_info_not_success(client, db):
     """Signing out is information, not a success: it uses the tint info
     style (DESIGN.md §5; UI review finding 14)."""
