@@ -592,6 +592,26 @@ def test_day_page_opens_on_today_with_now_line(sign_in, db, dr_lee,
         assert 'class="mc-tl-now" style="top: 384px"' in page  # 13:00
 
 
+def test_empty_day_says_so_above_the_timeline(desk, db, dr_lee):
+    """An empty day is told first, not below an empty timeline (UI review
+    finding 8)."""
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert (page.index("No appointments on this day.")
+            < page.index('class="mc-timeline"'))
+
+
+def test_timeline_blocks_name_their_status(desk, db, dr_lee, kim, park):
+    """Each block says its status in words, so colour is never the only
+    signal (DESIGN.md §7; UI review finding 9)."""
+    add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    add_appointment(db, park, dr_lee, tomorrow_at(11), status="Completed")
+    db.session.commit()
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert '<span class="mc-tl-status">· Booked</span>' in page
+    assert '<span class="mc-tl-status">· Completed</span>' in page
+    assert "No appointments on this day." not in page
+
+
 def test_day_page_without_doctors_or_visits(desk, db):
     page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
     assert "No appointments on this day." in page

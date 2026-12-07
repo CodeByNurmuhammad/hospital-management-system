@@ -1,5 +1,7 @@
 {# The day timeline (DESIGN.md §5): one column per doctor, 1 hour = 96px,
    block height = visit length, a copper line for "now". Read-only.
+   Each block names its status, so colour is never the only signal
+   (DESIGN.md §7).
    Needs: timeline (from day_timeline() in routes/timeline.py) and
    is_today. Used by appointments_day.html (US-07) and consult.html
    (US-08). #}
@@ -23,6 +25,7 @@
         {% set a = block.appointment %}
         <div class="mc-tl-block mc-status-{{ a.status|lower }}" style="top: {{ block.top }}px; height: {{ block.height }}px">
           <span class="mc-num">{{ a.start.strftime('%H:%M') }}</span> {{ a.patient.name }}
+          <span class="mc-tl-status">· {{ a.status }}</span>
         </div>
         {% endfor %}
         {% if is_today and 0 <= timeline.now_px <= timeline.height %}

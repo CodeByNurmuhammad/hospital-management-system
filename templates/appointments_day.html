@@ -18,6 +18,11 @@
   </div>
 </div>
 
+{# An empty day says so first, above the (empty) timeline. #}
+{% if not appointments %}
+<div class="mc-card mb-4"><p class="mb-0" role="status">No appointments on this day.</p></div>
+{% endif %}
+
 {% include "_timeline.html" %}
 
 {% if appointments %}
@@ -52,7 +57,5 @@
     </tbody>
   </table>
 </div>
-{% else %}
-<div class="mc-card"><p class="mb-0" role="status">No appointments on this day.</p></div>
 {% endif %}
 {% endblock %}

@@ -137,6 +137,16 @@ def test_today_list_empty(as_doctor, db, dr_lee):
     assert "No more appointments today." in page
 
 
+def test_empty_today_list_says_so_above_the_timeline(as_doctor, db,
+                                                     dr_lee):
+    """An empty day is told first, not below an empty timeline (UI review
+    finding 8)."""
+    page = as_doctor(dr_lee).get("/consultations/today").get_data(
+        as_text=True)
+    assert (page.index("No more appointments today.")
+            < page.index('class="mc-timeline"'))
+
+
 def test_doctor_account_without_doctor_record_sees_empty_list(fixed_now,
                                                               sign_in,
                                                               db):

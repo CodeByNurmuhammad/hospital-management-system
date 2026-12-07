@@ -479,6 +479,9 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-table tbody tr:last-child td { border-bottom: 0; }
 .mc-num-col { text-align: right; font-variant-numeric: tabular-nums; }
 .mc-actions { text-align: right; white-space: nowrap; }
+/* Text links in a row ("View", "Cancel") get a 44px tall hit area
+   (DESIGN.md §7); the 52px row keeps its height. */
+.mc-actions a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Username and temporary password in monospace boxes */
 .mc-secret-list dt { font-size: var(--mc-fs-sm); font-weight: 600; margin-top: var(--mc-space-4); }
@@ -589,6 +592,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 }
 .mc-tl-hours span:first-child { transform: none; }
 .mc-tl-off { position: absolute; left: 0; right: 0; background: var(--mc-bg); }
+.mc-tl-status { font-weight: 500; }
 .mc-tl-block {
   position: absolute;
   left: var(--mc-space-1);
