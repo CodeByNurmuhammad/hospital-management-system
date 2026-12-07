@@ -12,12 +12,11 @@ HOUR_PX = 96  # 1 hour = 96 px (DESIGN.md §5)
 
 
 def day_timeline(shown, appointments, doctors):
-    """Columns and blocks for the day timeline (DESIGN.md §5), used by
-    the day page (US-07) and the doctor's today list (US-08). One column
-    per doctor given (plus any doctor with a visit that day); the hours
-    run from the earliest doctor start to the latest doctor end
-    (decision 47). Cancelled visits are only in the table, so a slot that
-    was booked again shows one block."""
+    """Columns and blocks for the day timeline. One column per doctor
+    given (plus any doctor with a visit that day); the hours run from the
+    earliest doctor start to the latest doctor end (decision 47).
+    Cancelled visits are only in the table, so a slot that was booked
+    again shows one block."""
     doctors = {d.id: d for d in doctors}
     for a in appointments:
         doctors.setdefault(a.doctor_id, a.doctor)

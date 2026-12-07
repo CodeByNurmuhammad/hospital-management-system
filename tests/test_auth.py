@@ -390,8 +390,8 @@ def test_change_password_requires_login(client, db):
 
 
 def test_change_password_route_checks_login_itself(app):
-    """The route's own check (until Refactoring 2), even if the
-    before-request check were missing: no user -> login page (FR-01)."""
+    """The route's own check, even if the before-request check were
+    missing: no user -> login page (FR-01)."""
     from routes.auth import change_password
     with app.test_request_context("/change-password"):
         response = change_password()  # called directly, no hook runs

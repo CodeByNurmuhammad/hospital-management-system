@@ -1,6 +1,6 @@
 """Doctor and staff account pages (FR-03, FR-04). Built in US-02 and
-US-03. Admin only: every route checks the role itself until
-Refactoring 2 (decision 17); the rules live in StaffService."""
+US-03. Admin only: roles are enforced with @require_role from
+services/access.py; the rules live in StaffService."""
 from flask import (Blueprint, abort, flash, make_response, redirect,
                    render_template, url_for)
 from flask_wtf import FlaskForm

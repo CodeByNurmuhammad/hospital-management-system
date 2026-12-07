@@ -59,7 +59,8 @@ def change_password():
     """Every role may change their own password (FR-21). A user with a
     temporary password is sent here before any other page."""
     user = access.current_user()
-    if user is None:  # own check until Refactoring 2 (FR-01)
+    # No @require_role (every role), so the route checks login itself.
+    if user is None:
         return redirect(url_for("auth.login"))
     form = ChangePasswordForm()
     error = None
