@@ -331,6 +331,10 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   background: var(--mc-surface);
   border-bottom: 1px solid var(--mc-border);
 }
+.mc-portal-user { display: flex; align-items: center; gap: var(--mc-space-3); }
+/* The chip and the name never break inside; on a phone the whole group
+   moves to its own row instead (see the 768px rules below). */
+.mc-portal-user .mc-chip, .mc-portal-user > span { white-space: nowrap; }
 .mc-portal-main {
   max-width: 1120px;
   margin: 0 auto;
@@ -436,6 +440,8 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   .mc-kiosk-form { padding: var(--mc-space-5) var(--mc-space-4); }
   .mc-kiosk-form h1 { font-size: var(--mc-fs-h1); }
   .mc-portal-main { padding: var(--mc-space-4); }
+  .mc-portal-top { flex-wrap: wrap; gap: var(--mc-space-3); padding: var(--mc-space-3) var(--mc-space-4); }
+  .mc-portal-user { flex-wrap: wrap; }
 }
 
 /* --- Page head, forms, tables (DESIGN.md §5) ------------------------ */
@@ -631,18 +637,6 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-amount-form .form-control { max-width: 220px; text-align: right; }
 
 /* --- Portal page (US-11, DESIGN.md §6) ------------------------------ */
-.mc-portal-hero {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--mc-space-6);
-  align-items: center;
-}
-/* The photo slot: plain navy until a photo is chosen (decision 61). */
-.mc-portal-hero-panel {
-  min-height: 200px;
-  border-radius: 18px;
-  background: var(--mc-navy);
-}
 .mc-next-band {
   display: flex;
   align-items: center;
@@ -686,8 +680,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 }
 .mc-progress > span { display: block; height: 100%; background: var(--mc-navy); }
 @media (max-width: 768px) {
-  .mc-portal-hero, .mc-portal-grid { grid-template-columns: 1fr; }
-  .mc-portal-hero-panel { min-height: 120px; }
+  .mc-portal-grid { grid-template-columns: 1fr; }
   .mc-next-band { flex-direction: column; align-items: flex-start; }
 }
 

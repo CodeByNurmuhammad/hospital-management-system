@@ -128,6 +128,14 @@ def test_empty_portal(db, as_kim):
     assert "No bills." in page and "No visits recorded yet." in page
 
 
+def test_greeting_has_no_empty_photo_panel(db, as_kim):
+    """Until a photo is chosen the greeting stands alone: no empty navy
+    panel next to it (decision 61; UI review finding 4)."""
+    page = portal(as_kim)
+    assert "Hello, Kim Min-jun" in page
+    assert "mc-portal-hero-panel" not in page
+
+
 def test_patient_login_without_patient_details(sign_in, db):
     page = portal(sign_in("Patient"))
     assert "Hello, Test Patient" in page and "No bills." in page
