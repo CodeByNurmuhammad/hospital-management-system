@@ -418,6 +418,18 @@ def test_doctor_must_be_chosen(desk, db, dr_lee, kim):
     assert booked() == []
 
 
+def test_doctor_error_is_linked_to_the_list(desk, db, dr_lee, kim):
+    """The doctor error is tied to the doctor list for screen readers,
+    like every other field error (UI review finding 6)."""
+    page = desk.post("/appointments/new", data={
+        "patient": kim.patient_number, "doctor": "",
+        "date": "2026-12-11", "time": "10:00", "length": 30,
+    }).get_data(as_text=True)
+    assert 'id="doctor-error"' in page
+    assert 'aria-describedby="doctor-error"' in page
+    assert 'aria-invalid="true"' in page
+
+
 def test_rejects_unknown_patient_other_length_and_inactive_doctor(
         desk, db, dr_lee, dr_han, kim):
     response = desk.post("/appointments/new", data={

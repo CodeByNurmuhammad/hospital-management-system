@@ -134,6 +134,26 @@ def test_change_amount_with_a_wrong_amount(desk, db, visit):
     assert db.session.get(Bill, bill.id).amount == 45000
 
 
+@pytest.mark.parametrize("on_create", [True, False])
+def test_amount_error_is_under_the_field_and_linked(desk, db, visit,
+                                                    on_create):
+    """A wrong amount is shown under the amount field, linked to it with
+    aria-describedby, not in the bar at the top (DESIGN.md §5; UI review
+    finding 7)."""
+    if on_create:
+        response = new_bill(desk, visit, "0")
+    else:
+        bill = add_bill(db, visit, 45000)
+        db.session.commit()
+        response = desk.post(f"/bills/{bill.id}/amount", data={"amount": "0"})
+    page = response.get_data(as_text=True)
+    assert ('<div class="mc-field-error" id="amount-error">Amount: use a '
+            'whole number') in page
+    assert 'aria-describedby="amount-error"' in page
+    assert 'aria-invalid="true"' in page
+    assert page.count("Amount: use a whole number") == 1
+
+
 def test_second_bill_for_same_appointment_is_refused(desk, db, visit):
     """Given that bill exists, when the Receptionist creates a second bill
     for the same appointment, then it is refused (US-10, FR-16)."""

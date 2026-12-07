@@ -34,8 +34,9 @@
     </div>
     <div class="mb-4">
       {{ form.gender.label(class="form-label") }}
-      {{ form.gender(class="form-select mc-select" ~ (" is-invalid" if errors.get('gender') else "")) }}
-      {% if errors.get('gender') %}<div class="mc-field-error">{{ errors.get('gender') }}</div>{% endif %}
+      {{ form.gender(class="form-select mc-select" ~ (" is-invalid" if errors.get('gender') else ""),
+                     **({"aria-describedby": "gender-error", "aria-invalid": "true"} if errors.get('gender') else {})) }}
+      {% if errors.get('gender') %}<div class="mc-field-error" id="gender-error">{{ errors.get('gender') }}</div>{% endif %}
     </div>
     {{ field(form.address, "off", error=errors.get('address')) }}
     {% if duplicates or form.save_anyway.data %}

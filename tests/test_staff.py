@@ -352,6 +352,14 @@ def test_add_account_refuses_bad_input(admin, db, changes, message):
     assert User.query.count() == 1  # only the Admin
 
 
+def test_role_error_is_linked_to_the_list(admin, db):
+    """The role error is tied to its list for screen readers (UI review
+    finding 6)."""
+    page = post_account(admin, role="Doctor").get_data(as_text=True)
+    assert '<div class="mc-field-error" id="role-error">Role: choose' in page
+    assert 'aria-describedby="role-error"' in page
+
+
 def test_staff_name_of_50_characters_is_accepted(admin, db):
     post_account(admin, name="S" * 50)
     assert User.query.filter_by(username="seo.reception").one().name == \

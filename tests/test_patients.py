@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+import routes.patients
 from models import Patient, User
 from seed_fake_data import (add_appointment, add_consultation,
                             fake_korean_name, seed_patients)
@@ -74,6 +75,20 @@ def reception(sign_in):
 
 def post_patient(client, **changes):
     return client.post("/patients/new", data={**KIM, **changes})
+
+
+def test_gender_error_is_linked_to_the_list(reception, db, monkeypatch):
+    """The gender error is tied to its list for screen readers (UI review
+    finding 6). The list only offers valid values, so the service's
+    gender error is simulated here."""
+    def refuse(*args, **kwargs):
+        raise PatientError({"gender": "Gender: choose Female, Male or "
+                                      "leave it empty."})
+    monkeypatch.setattr(routes.patients.patients, "register", refuse)
+    page = post_patient(reception).get_data(as_text=True)
+    assert ('<div class="mc-field-error" id="gender-error">Gender: choose'
+            in page)
+    assert 'aria-describedby="gender-error"' in page
 
 
 def slip_boxes(response):

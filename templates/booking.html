@@ -18,8 +18,9 @@
         {{ field(form.patient, "off", "mc-mono", help="For example P00001. Find it on the Patients page.") }}
         <div class="mb-4">
           {{ form.doctor.label(class="form-label") }}
-          {{ form.doctor(class="form-select mc-select" ~ (" is-invalid" if form.doctor.errors else "")) }}
-          {% if form.doctor.errors %}<div class="mc-field-error">Doctor: choose a doctor from the list.</div>{% endif %}
+          {{ form.doctor(class="form-select mc-select" ~ (" is-invalid" if form.doctor.errors else ""),
+                         **({"aria-describedby": "doctor-error", "aria-invalid": "true"} if form.doctor.errors else {})) }}
+          {% if form.doctor.errors %}<div class="mc-field-error" id="doctor-error">Doctor: choose a doctor from the list.</div>{% endif %}
         </div>
         <div class="row">
           <div class="col-sm-6">{{ field(form.date, "off", "mc-num") }}</div>
