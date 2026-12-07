@@ -1,0 +1,28 @@
+{# Ask before marking a bill Paid (US-10, FR-17), the same way
+   cancel_confirm.html asks before cancelling. Paid is final. #}
+{% extends "base_staff.html" %}
+{% from "_macros.html" import icon %}
+{% set a = appointment %}
+{% block title %}Mark bill paid{% endblock %}
+{% block content %}
+<h1>Mark this bill paid?</h1>
+<div class="mc-card mc-form-card mt-4">
+  <dl class="mc-details">
+    <dt>Patient</dt><dd><span class="mc-mono">{{ a.patient.patient_number }}</span> {{ a.patient.name }}</dd>
+    <dt>Doctor</dt><dd>{{ a.doctor.name }}</dd>
+    <dt>Visit</dt><dd class="mc-num">{{ a.start.strftime('%a') }} {{ a.start.day }} {{ a.start.strftime('%b %Y') }}, {{ a.start.strftime('%H:%M') }}–{{ a.end.strftime('%H:%M') }}</dd>
+    <dt>Amount</dt><dd class="mc-amount">{{ "{:,}".format(bill.amount) }} KRW</dd>
+  </dl>
+  <div class="mc-info my-4">
+    {{ icon('info') }}
+    <div>Today is saved as the payment date. A Paid bill is final: the
+      amount can't be changed afterwards.</div>
+  </div>
+  <form method="post" action="{{ url_for('billing.pay', bill_id=bill.id) }}"
+        class="d-flex align-items-center gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Mark paid</button>
+    <a class="btn btn-quiet" href="{{ back }}">Keep it unpaid</a>
+  </form>
+</div>
+{% endblock %}

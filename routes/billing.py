@@ -3,7 +3,7 @@
 A Completed visit on the day page links here. The rules live in
 BillingService; the route only connects the page to it."""
 from flask import (Blueprint, abort, flash, redirect, render_template,
-                   url_for)
+                   request, url_for)
 from flask_wtf import FlaskForm
 from wtforms import StringField
 
@@ -76,13 +76,19 @@ def change_amount(bill_id):
     return redirect(url_for("billing.detail", bill_id=bill.id))
 
 
-@bp.post("/<int:bill_id>/pay")
+@bp.route("/<int:bill_id>/pay", methods=["GET", "POST"])
 @require_role("Receptionist")
 def pay(bill_id):
     """US-10: mark the bill Paid with today's date; Paid is final
-    (FR-17)."""
+    (FR-17). GET asks first, POST pays, like cancelling a visit."""
     bill = bills.get(bill_id) or abort(404)
     try:
+        if request.method == "GET":
+            bills.check_can_pay(bill)
+            return render_template("pay_confirm.html", bill=bill,
+                                   appointment=bill.appointment,
+                                   back=url_for("billing.detail",
+                                                bill_id=bill.id))
         bills.mark_paid(bill)
     except BillingError as e:
         flash(str(e), "error")

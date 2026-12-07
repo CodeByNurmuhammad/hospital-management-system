@@ -164,6 +164,59 @@ def test_mark_paid_saves_todays_date(desk, db, visit):
     assert db.session.get(Bill, bill.id).paid_date == date(2026, 12, 7)
 
 
+def test_mark_paid_asks_first(desk, db, visit):
+    """Given an Unpaid bill, when the Receptionist clicks "Mark paid", then
+    a confirm page shows the bill and nothing is paid yet; only the POST
+    from that page pays it (US-10, FR-17; UI review finding 3)."""
+    bill = add_bill(db, visit, 45000)
+    db.session.commit()
+    page = desk.get(f"/bills/{bill.id}").get_data(as_text=True)
+    assert f'href="/bills/{bill.id}/pay"' in page
+    response = desk.get(f"/bills/{bill.id}/pay")
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "Mark this bill paid?" in page
+    assert "45,000 KRW" in page
+    assert f'action="/bills/{bill.id}/pay"' in page
+    assert "Keep it unpaid" in page
+    assert db.session.get(Bill, bill.id).status == "Unpaid"
+    desk.post(f"/bills/{bill.id}/pay")
+    assert db.session.get(Bill, bill.id).status == "Paid"
+
+
+def test_confirm_page_for_a_paid_bill_goes_back(desk, db, visit):
+    """A Paid bill is final: its confirm page sends the user back to the
+    bill with the reason (FR-17)."""
+    bill = add_bill(db, visit, 45000)
+    bill.mark_paid(date(2026, 12, 7))
+    db.session.commit()
+    response = desk.get(f"/bills/{bill.id}/pay")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(f"/bills/{bill.id}")
+    page = desk.get(response.headers["Location"]).get_data(as_text=True)
+    assert "This bill is already Paid." in page
+    assert "Mark this bill paid?" not in page
+
+
+@pytest.mark.parametrize("role", ["Admin", "Doctor", "Patient"])
+def test_pay_confirm_page_returns_403_for_other_roles(sign_in, db, visit,
+                                                      role):
+    """Only the Receptionist sees the confirm page (FR-02)."""
+    bill = add_bill(db, visit, 45000)
+    db.session.commit()
+    assert sign_in(role).get(f"/bills/{bill.id}/pay").status_code == 403
+
+
+def test_check_can_pay(db, bill):
+    """BillingService.check_can_pay: fine while Unpaid, refused when
+    Paid."""
+    service = BillingService(db)
+    service.check_can_pay(bill)
+    bill.mark_paid(date(2026, 12, 7))
+    with pytest.raises(BillingError, match="already Paid"):
+        service.check_can_pay(bill)
+
+
 @pytest.mark.parametrize("status", ["Booked", "Cancelled"])
 def test_only_a_completed_visit_can_be_billed(desk, db, kim, dr_lee,
                                               status):

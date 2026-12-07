@@ -47,11 +47,10 @@
       <button type="submit" class="btn btn-secondary">Change amount</button>
     </div>
   </form>
-  <form method="post" action="{{ url_for('billing.pay', bill_id=bill.id) }}" class="mt-4">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn-primary">Mark paid</button>
-    <span class="form-text ms-2">Saves today as the payment date. A Paid bill can't be changed.</span>
-  </form>
+  <p class="mt-4 mb-0">
+    <a class="btn btn-primary" href="{{ url_for('billing.pay', bill_id=bill.id) }}">Mark paid</a>
+    <span class="form-text ms-2">You confirm on the next page. A Paid bill can't be changed.</span>
+  </p>
   {% else %}
   <p class="mt-4 mb-0 mc-muted">This bill is Paid and final.</p>
   {% endif %}
