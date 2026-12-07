@@ -2,7 +2,7 @@
    are shown (decision 7). The Receptionist opens the details; the
    Doctor opens the history (US-09). #}
 {% extends "base_staff.html" %}
-{% from "_macros.html" import icon, flashes %}
+{% from "_macros.html" import icon %}
 {% block title %}Patients{% endblock %}
 {% block content %}
 <div class="mc-page-head">
@@ -29,6 +29,7 @@
   </p>
   <div class="mc-table-card">
     <table class="table mc-table">
+      <caption class="visually-hidden">Patients matching “{{ text }}”</caption>
       <thead>
         <tr><th scope="col">Patient no.</th><th scope="col">Name</th>
             <th scope="col" class="mc-num-col">Date of birth</th><th scope="col" class="mc-num-col">Phone</th>

@@ -1,37 +1,59 @@
 {# Book an appointment (US-06, FR-09 to FR-11), Receptionist only.
-   A refused booking shows the exact reason at the top (DESIGN.md §5). #}
+   A refused booking shows the exact reason at the top (DESIGN.md §5).
+   Next to the form: the day timeline of the chosen date, so the free
+   times are visible before booking. "Show day" is a plain GET form, no
+   JavaScript. #}
 {% extends "base_staff.html" %}
 {% from "_macros.html" import icon, field, form_error %}
+{% set day_text = day.strftime('%a') ~ " " ~ day.day ~ " " ~ day.strftime('%b %Y') %}
 {% block title %}Book appointment{% endblock %}
 {% block content %}
 <h1>Book appointment</h1>
-<div class="mc-card mc-form-card mt-4">
-  {{ form_error(error) }}
-  <form method="post" action="{{ url_for('appointments.book') }}" novalidate>
-    {{ form.hidden_tag() }}
-    {{ field(form.patient, "off", "mc-mono", help="For example P00001. Find it on the Patients page.") }}
-    <div class="mb-4">
-      {{ form.doctor.label(class="form-label") }}
-      {{ form.doctor(class="form-select mc-select" ~ (" is-invalid" if form.doctor.errors else "")) }}
-      {% if form.doctor.errors %}<div class="mc-field-error">Doctor: choose a doctor from the list.</div>{% endif %}
+<div class="row g-4 mt-1">
+  <div class="col-xl-5">
+    <div class="mc-card mc-form-card">
+      {{ form_error(error) }}
+      <form method="post" action="{{ url_for('appointments.book') }}" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.patient, "off", "mc-mono", help="For example P00001. Find it on the Patients page.") }}
+        <div class="mb-4">
+          {{ form.doctor.label(class="form-label") }}
+          {{ form.doctor(class="form-select mc-select" ~ (" is-invalid" if form.doctor.errors else ""),
+                         **({"aria-describedby": "doctor-error", "aria-invalid": "true"} if form.doctor.errors else {})) }}
+          {% if form.doctor.errors %}<div class="mc-field-error" id="doctor-error">Doctor: choose a doctor from the list.</div>{% endif %}
+        </div>
+        <div class="row">
+          <div class="col-sm-6">{{ field(form.date, "off", "mc-num", attrs=date_range) }}</div>
+          <div class="col-sm-6">{{ field(form.time, "off", "mc-num") }}</div>
+        </div>
+        <div class="mb-4">
+          {{ form.length.label(class="form-label") }}
+          {{ form.length(class="form-select mc-select") }}
+        </div>
+        <div class="mc-info mb-4">
+          {{ icon('info') }}
+          <div>Monday to Friday, from now up to 60 days ahead. The whole visit
+            must fit inside the doctor's working hours.</div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <button type="submit" class="btn btn-primary">Book appointment</button>
+          <a class="btn btn-quiet" href="{{ url_for('patients.index') }}">Cancel</a>
+        </div>
+      </form>
     </div>
-    <div class="row">
-      <div class="col-sm-6">{{ field(form.date, "off", "mc-num") }}</div>
-      <div class="col-sm-6">{{ field(form.time, "off", "mc-num") }}</div>
-    </div>
-    <div class="mb-4">
-      {{ form.length.label(class="form-label") }}
-      {{ form.length(class="form-select mc-select") }}
-    </div>
-    <div class="mc-info mb-4">
-      {{ icon('info') }}
-      <div>Monday to Friday, from now up to 60 days ahead. The whole visit
-        must fit inside the doctor's working hours.</div>
-    </div>
-    <div class="d-flex align-items-center gap-3">
-      <button type="submit" class="btn btn-primary">Book appointment</button>
-      <a class="btn btn-quiet" href="{{ url_for('patients.index') }}">Cancel</a>
-    </div>
-  </form>
+  </div>
+
+  <section class="col-xl-7" aria-labelledby="day-title">
+    <form class="mc-day-pick mb-3" method="get" action="{{ url_for('appointments.book') }}">
+      <div>
+        <label class="form-label" for="show-date">Day shown</label>
+        <input class="form-control mc-num" type="date" id="show-date" name="date" value="{{ day.isoformat() }}">
+      </div>
+      {% if form.patient.data %}<input type="hidden" name="patient" value="{{ form.patient.data }}">{% endif %}
+      <button type="submit" class="btn btn-secondary">{{ icon('calendar-days', 'sm') }}Show day</button>
+    </form>
+    <h2 class="h5 mc-num" id="day-title">{{ day_text }}{% if is_today %} · Today{% endif %}</h2>
+    {% include "_timeline.html" %}
+  </section>
 </div>
 {% endblock %}

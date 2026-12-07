@@ -67,12 +67,15 @@ class StaffService:
         so no change is forced at first login."""
         username = (username or "").strip()
         if not username or len(username) > MAX_NAME_LENGTH:
-            raise StaffError("Username must have 1 to 50 characters")
+            raise StaffError(f"Username must have 1 to {MAX_NAME_LENGTH} "
+                             f"characters")
         name = (name or "").strip()
         if not name or len(name) > MAX_NAME_LENGTH:
-            raise StaffError("Name must have 1 to 50 characters")
+            raise StaffError(f"Name must have 1 to {MAX_NAME_LENGTH} "
+                             f"characters")
         if len(password) < MIN_PASSWORD_LENGTH:
-            raise StaffError("Password must have at least 8 characters")
+            raise StaffError(f"Password must have at least "
+                             f"{MIN_PASSWORD_LENGTH} characters")
         if User.query.filter_by(username=username).first():
             raise StaffError(f"Username {username} already exists")
 
@@ -155,8 +158,9 @@ class StaffService:
     def get_staff(self, user_id):
         """A staff account, or None (patients are not staff)."""
         user = self.db.session.get(User, user_id)
-        return user if user is not None and user.role in STAFF_ROLES \
-            else None
+        if user is None or user.role not in STAFF_ROLES:
+            return None
+        return user
 
     def deactivate(self, user, by):
         """A deactivated account can't log in (FR-04); an open session

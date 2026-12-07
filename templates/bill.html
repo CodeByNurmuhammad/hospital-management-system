@@ -4,6 +4,12 @@
 {% extends "base_staff.html" %}
 {% from "_macros.html" import form_error %}
 {% set a = appointment %}
+{# A refused amount names its field ("Amount: ..."), so it is shown under
+   the amount field and linked to it (DESIGN.md §5); any other refusal
+   stays at the top of the card. #}
+{% set amount_error = error if error and error.startswith("Amount:") else None %}
+{% set amount_aria = {"aria-describedby": "amount-error", "aria-invalid": "true"} if amount_error else {} %}
+{% macro amount_error_message() %}{% if amount_error %}<div class="mc-field-error" id="amount-error">{{ amount_error }}</div>{% endif %}{% endmacro %}
 {% block title %}Bill{% endblock %}
 {% block content %}
 <div class="mc-page-head">
@@ -14,7 +20,7 @@
   {% if bill %}<span class="mc-pill mc-status-{{ bill.status|lower }}">{{ bill.status }}</span>{% endif %}
 </div>
 <div class="mc-card mc-form-card">
-  {{ form_error(error) }}
+  {{ form_error(None if amount_error else error) }}
   <dl class="mc-details">
     <dt>Patient</dt><dd><span class="mc-mono">{{ a.patient.patient_number }}</span> {{ a.patient.name }}</dd>
     <dt>Doctor</dt><dd>{{ a.doctor.name }}</dd>
@@ -30,10 +36,11 @@
     <div class="mc-amount-form">
       <div>
         {{ form.amount.label(class="form-label") }}
-        {{ form.amount(class="form-control mc-num", inputmode="numeric", autocomplete="off", placeholder="45,000") }}
+        {{ form.amount(class="form-control mc-num" ~ (" is-invalid" if amount_error else ""), inputmode="numeric", autocomplete="off", placeholder="45,000", **amount_aria) }}
       </div>
       <button type="submit" class="btn btn-primary">Save bill</button>
     </div>
+    {{ amount_error_message() }}
     <div class="form-text">Whole won from 1 to 10,000,000. The bill starts as Unpaid.</div>
   </form>
   {% elif bill.status == "Unpaid" %}
@@ -42,16 +49,16 @@
     <div class="mc-amount-form">
       <div>
         {{ form.amount.label(class="form-label") }}
-        {{ form.amount(class="form-control mc-num", inputmode="numeric", autocomplete="off") }}
+        {{ form.amount(class="form-control mc-num" ~ (" is-invalid" if amount_error else ""), inputmode="numeric", autocomplete="off", **amount_aria) }}
       </div>
       <button type="submit" class="btn btn-secondary">Change amount</button>
     </div>
+    {{ amount_error_message() }}
   </form>
-  <form method="post" action="{{ url_for('billing.pay', bill_id=bill.id) }}" class="mt-4">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn-primary">Mark paid</button>
-    <span class="form-text ms-2">Saves today as the payment date. A Paid bill can't be changed.</span>
-  </form>
+  <p class="mt-4 mb-0">
+    <a class="btn btn-primary" href="{{ url_for('billing.pay', bill_id=bill.id) }}">Mark paid</a>
+    <span class="form-text ms-2">You confirm on the next page. A Paid bill can't be changed.</span>
+  </p>
   {% else %}
   <p class="mt-4 mb-0 mc-muted">This bill is Paid and final.</p>
   {% endif %}

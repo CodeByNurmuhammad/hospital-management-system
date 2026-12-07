@@ -300,7 +300,6 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   border-bottom: 1px solid var(--mc-border);
   font-size: var(--mc-fs-sm);
 }
-.mc-topbar-clinic { font-weight: 700; color: var(--mc-navy); }
 .mc-topbar-time { color: var(--mc-muted); font-variant-numeric: tabular-nums; }
 .mc-topbar-user { margin-left: auto; display: flex; align-items: center; gap: var(--mc-space-3); }
 .mc-topbar-role { color: var(--mc-muted); }
@@ -331,6 +330,10 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   background: var(--mc-surface);
   border-bottom: 1px solid var(--mc-border);
 }
+.mc-portal-user { display: flex; align-items: center; gap: var(--mc-space-3); }
+/* The chip and the name never break inside; on a phone the whole group
+   moves to its own row instead (see the 768px rules below). */
+.mc-portal-user .mc-chip, .mc-portal-user > span { white-space: nowrap; }
 .mc-portal-main {
   max-width: 1120px;
   margin: 0 auto;
@@ -436,6 +439,8 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   .mc-kiosk-form { padding: var(--mc-space-5) var(--mc-space-4); }
   .mc-kiosk-form h1 { font-size: var(--mc-fs-h1); }
   .mc-portal-main { padding: var(--mc-space-4); }
+  .mc-portal-top { flex-wrap: wrap; gap: var(--mc-space-3); padding: var(--mc-space-3) var(--mc-space-4); }
+  .mc-portal-user { flex-wrap: wrap; }
 }
 
 /* --- Page head, forms, tables (DESIGN.md §5) ------------------------ */
@@ -473,6 +478,9 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-table tbody tr:last-child td { border-bottom: 0; }
 .mc-num-col { text-align: right; font-variant-numeric: tabular-nums; }
 .mc-actions { text-align: right; white-space: nowrap; }
+/* Text links in a row ("View", "Cancel") get a 44px tall hit area
+   (DESIGN.md §7); the 52px row keeps its height. */
+.mc-actions a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Username and temporary password in monospace boxes */
 .mc-secret-list dt { font-size: var(--mc-fs-sm); font-weight: 600; margin-top: var(--mc-space-4); }
@@ -492,6 +500,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-flash-info ul { color: var(--mc-text); }
 .mc-select {
   height: 44px;
+  background-color: var(--mc-surface);  /* white like the text inputs */
   border: 1.5px solid var(--mc-input-border);
   border-radius: var(--mc-radius-input);
 }
@@ -583,6 +592,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 }
 .mc-tl-hours span:first-child { transform: none; }
 .mc-tl-off { position: absolute; left: 0; right: 0; background: var(--mc-bg); }
+.mc-tl-status { font-weight: 500; }
 .mc-tl-block {
   position: absolute;
   left: var(--mc-space-1);
@@ -623,22 +633,14 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 
 /* --- Bill (US-10) --------------------------------------------------- */
 .mc-amount { font-size: var(--mc-fs-h1); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* "Show day" on the booking page: a date and a button on one line. */
+.mc-day-pick { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
+.mc-day-pick .form-control { max-width: 220px; }
+
 .mc-amount-form { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
 .mc-amount-form .form-control { max-width: 220px; text-align: right; }
 
 /* --- Portal page (US-11, DESIGN.md §6) ------------------------------ */
-.mc-portal-hero {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--mc-space-6);
-  align-items: center;
-}
-/* The photo slot: plain navy until a photo is chosen (decision 61). */
-.mc-portal-hero-panel {
-  min-height: 200px;
-  border-radius: 18px;
-  background: var(--mc-navy);
-}
 .mc-next-band {
   display: flex;
   align-items: center;
@@ -682,8 +684,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 }
 .mc-progress > span { display: block; height: 100%; background: var(--mc-navy); }
 @media (max-width: 768px) {
-  .mc-portal-hero, .mc-portal-grid { grid-template-columns: 1fr; }
-  .mc-portal-hero-panel { min-height: 120px; }
+  .mc-portal-grid { grid-template-columns: 1fr; }
   .mc-next-band { flex-direction: column; align-items: flex-start; }
 }
 

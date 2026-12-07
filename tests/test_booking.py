@@ -3,6 +3,7 @@ The 7 US-06 tests are written test-first in Increment 3. Increment 0
 adds tests for the clock, the SQLite set-up and the Appointment and
 Doctor model methods."""
 import contextvars
+import re
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -375,6 +376,85 @@ def test_booking_page_lists_active_doctors_and_fills_patient(desk, db,
     assert f"/appointments/new?patient={kim.patient_number}" in detail
 
 
+def test_booking_page_shows_the_day_timeline(desk, db, dr_lee, kim):
+    """The booking page shows the timeline of the chosen day next to the
+    form, so free times are visible before booking (DESIGN.md §5; UI
+    review finding 1). ?date= picks the day and fills in the Date field;
+    without it, today is shown."""
+    add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    day = tomorrow_at(10).date().isoformat()
+    page = desk.get(f"/appointments/new?date={day}").get_data(as_text=True)
+    assert "mc-timeline" in page
+    assert "Fri 11 Dec 2026" in page
+    assert kim.name in page
+    date_input = re.search(r'<input[^>]*id="date"[^>]*>', page).group(0)
+    assert f'value="{day}"' in date_input
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert "Thu 10 Dec 2026 · Today" in page
+    assert kim.name not in page
+
+
+def test_booking_page_keeps_the_day_after_an_error(desk, db, dr_lee, kim,
+                                                   park):
+    """A refused booking shows the timeline of the date that was typed,
+    with the visit that is in the way."""
+    add_appointment(db, park, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    page = book(desk, kim, dr_lee, tomorrow_at(10)).get_data(as_text=True)
+    assert "Doctor already booked" in page
+    assert "Fri 11 Dec 2026" in page
+    assert park.name in page
+
+
+def test_date_picker_offers_today_up_to_60_days(desk, db, dr_lee):
+    """The Date field only offers the days the service accepts: today up
+    to 60 calendar days ahead (FR-11, decision 2; UI review finding 12).
+    The time field keeps any minute: there is no fixed-slot rule."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    date_input = re.search(r'<input[^>]*id="date"[^>]*>', page).group(0)
+    assert 'min="2026-12-10"' in date_input
+    assert 'max="2027-02-08"' in date_input
+    time_input = re.search(r'<input[^>]*id="time"[^>]*>', page).group(0)
+    assert "step=" not in time_input
+
+
+def test_patient_help_text_is_linked(desk, db, dr_lee):
+    """The help under Patient number is read with the field, and an error
+    is added to it (UI review finding 13)."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert 'id="patient-help"' in page
+    assert 'aria-describedby="patient-help"' in page
+    page = desk.post("/appointments/new", data={"patient": ""}
+                     ).get_data(as_text=True)
+    assert 'aria-describedby="patient-help patient-error"' in page
+
+
+def test_doctor_must_be_chosen(desk, db, dr_lee, kim):
+    """The doctor list starts at "Choose a doctor", so no doctor is picked
+    by accident; booking without one is refused (UI review finding 2)."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert '<option selected value="">Choose a doctor</option>' in page
+    response = desk.post("/appointments/new", data={
+        "patient": kim.patient_number, "doctor": "",
+        "date": "2026-12-11", "time": "10:00", "length": 30})
+    assert ("Doctor: choose a doctor from the list."
+            in response.get_data(as_text=True))
+    assert booked() == []
+
+
+def test_doctor_error_is_linked_to_the_list(desk, db, dr_lee, kim):
+    """The doctor error is tied to the doctor list for screen readers,
+    like every other field error (UI review finding 6)."""
+    page = desk.post("/appointments/new", data={
+        "patient": kim.patient_number, "doctor": "",
+        "date": "2026-12-11", "time": "10:00", "length": 30,
+    }).get_data(as_text=True)
+    assert 'id="doctor-error"' in page
+    assert 'aria-describedby="doctor-error"' in page
+    assert 'aria-invalid="true"' in page
+
+
 def test_rejects_unknown_patient_other_length_and_inactive_doctor(
         desk, db, dr_lee, dr_han, kim):
     response = desk.post("/appointments/new", data={
@@ -535,6 +615,26 @@ def test_day_page_opens_on_today_with_now_line(sign_in, db, dr_lee,
         page = desk.get(path).get_data(as_text=True)
         assert "Thu 10 Dec 2026" in page and "Today" in page
         assert 'class="mc-tl-now" style="top: 384px"' in page  # 13:00
+
+
+def test_empty_day_says_so_above_the_timeline(desk, db, dr_lee):
+    """An empty day is told first, not below an empty timeline (UI review
+    finding 8)."""
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert (page.index("No appointments on this day.")
+            < page.index('class="mc-timeline"'))
+
+
+def test_timeline_blocks_name_their_status(desk, db, dr_lee, kim, park):
+    """Each block says its status in words, so colour is never the only
+    signal (DESIGN.md §7; UI review finding 9)."""
+    add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    add_appointment(db, park, dr_lee, tomorrow_at(11), status="Completed")
+    db.session.commit()
+    page = desk.get("/appointments/?date=2026-12-11").get_data(as_text=True)
+    assert '<span class="mc-tl-status">· Booked</span>' in page
+    assert '<span class="mc-tl-status">· Completed</span>' in page
+    assert "No appointments on this day." not in page
 
 
 def test_day_page_without_doctors_or_visits(desk, db):

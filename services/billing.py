@@ -76,6 +76,12 @@ class BillingService:
             raise BillingError(f"{e}.")
         self.db.session.commit()
 
+    def check_can_pay(self, bill):
+        """BillingError unless the bill is Unpaid, so the confirm page is
+        only shown for a bill that can still be paid (FR-17)."""
+        if bill.status != "Unpaid":
+            raise BillingError("This bill is already Paid.")
+
     def mark_paid(self, bill):
         """Unpaid -> Paid with today's date as the payment date (FR-17).
         Paid is final."""

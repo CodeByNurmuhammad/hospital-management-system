@@ -14,6 +14,11 @@
   {% if visits %}<p class="mc-muted mb-0 mc-num" role="status">{{ visits|length }} appointment{{ '' if visits|length == 1 else 's' }} booked</p>{% endif %}
 </div>
 
+{# An empty list says so first, above the (empty) timeline. #}
+{% if not visits %}
+<div class="mc-card mb-4"><p class="mb-0" role="status">No more appointments today.</p></div>
+{% endif %}
+
 {% include "_timeline.html" %}
 
 {% if visits %}
@@ -41,7 +46,5 @@
     </tbody>
   </table>
 </div>
-{% else %}
-<div class="mc-card"><p class="mb-0" role="status">No more appointments today.</p></div>
 {% endif %}
 {% endblock %}

@@ -14,7 +14,8 @@ from wtforms.validators import InputRequired
 from routes.timeline import day_timeline
 from services import clock
 from services.access import require_role
-from services.booking import LENGTHS, AppointmentService, BookingError
+from services.booking import (LENGTHS, MAX_DAYS_AHEAD, AppointmentService,
+                              BookingError)
 from services.patients import PatientService
 from services.staff import StaffService
 
@@ -24,9 +25,14 @@ patients = PatientService()
 staff = StaffService()
 
 
+def doctor_id(value):
+    """The chosen doctor's id, or None for "Choose a doctor" (empty)."""
+    return int(value) if value not in ("", None) else None
+
+
 class BookingForm(FlaskForm):
     patient = StringField("Patient number", validators=[InputRequired()])
-    doctor = SelectField("Doctor", coerce=int,
+    doctor = SelectField("Doctor", coerce=doctor_id,
                          validators=[InputRequired()])
     date = DateField("Date", validators=[InputRequired()])
     time = TimeField("Start time", validators=[InputRequired()])
@@ -38,13 +44,17 @@ class BookingForm(FlaskForm):
 @bp.route("/new", methods=["GET", "POST"])
 @require_role("Receptionist")
 def book():
-    """US-06: book a patient with a doctor (FR-09 to FR-11)."""
+    """US-06: book a patient with a doctor (FR-09 to FR-11). The day
+    timeline of the chosen date sits next to the form (DESIGN.md §5)."""
     doctors = staff.list_doctors()
     form = BookingForm()
-    form.doctor.choices = [SelectChoice(d.id, f"{d.name} ({d.specialty})")
-                           for d in doctors]
-    if request.method == "GET" and request.args.get("patient"):
-        form.patient.data = request.args["patient"]
+    form.doctor.choices = [SelectChoice("", "Choose a doctor")] + [
+        SelectChoice(d.id, f"{d.name} ({d.specialty})") for d in doctors]
+    if request.method == "GET":
+        if request.args.get("patient"):
+            form.patient.data = request.args["patient"]
+        if request.args.get("date"):
+            form.date.data = day_from(request.args["date"])
     error = None
     if form.validate_on_submit():
         patient = patients.get_by_number(form.patient.data)
@@ -63,7 +73,17 @@ def book():
                       f"{describe(appointment)}.", "success")
                 return redirect(url_for("appointments.day",
                                         date=start.date().isoformat()))
-    return render_template("booking.html", form=form, error=error)
+    today = clock.today_kst()
+    shown = form.date.data or today
+    # The date picker offers only the days AppointmentService accepts
+    # (FR-11); the service still checks every booking.
+    date_range = {"min": today.isoformat(),
+                  "max": (today + timedelta(days=MAX_DAYS_AHEAD)).isoformat()}
+    return render_template(
+        "booking.html", form=form, error=error, day=shown,
+        date_range=date_range,
+        timeline=day_timeline(shown, appointments.day_list(shown), doctors),
+        is_today=shown == today)
 
 
 @bp.get("/")

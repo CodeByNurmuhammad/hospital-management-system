@@ -1,8 +1,8 @@
 """Patient pages (FR-05 to FR-08). Built in US-04 and US-05.
 
 Search: Receptionist and Doctor (FR-07). Register, view and edit:
-Receptionist only (FR-05, FR-08). Every route checks the role itself
-until Refactoring 2 (decision 17); the rules live in PatientService."""
+Receptionist only (FR-05, FR-08). Roles are enforced with @require_role
+from services/access.py; the rules live in PatientService."""
 from flask import (Blueprint, abort, flash, make_response, redirect,
                    render_template, request, url_for)
 from flask_wtf import FlaskForm

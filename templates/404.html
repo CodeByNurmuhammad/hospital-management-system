@@ -1,0 +1,17 @@
+{# Page not found: a wrong address or a record that does not exist.
+   Built like the 403 page: plain card, one "Back to home" button
+   (DESIGN.md §6). #}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo %}
+{% block title %}Page not found{% endblock %}
+{% block body %}
+<main class="mc-single">
+  {{ logo() }}
+  <div class="mc-card">
+    <h1 class="d-flex align-items-center gap-2">{{ icon('circle-alert') }}Page not found</h1>
+    <p>This page doesn't exist, or the record it points to was not found.
+      Please check the address or go back to your home page.</p>
+    <a class="btn btn-primary" href="{{ home_url() }}">{{ icon('house', 'sm') }}Back to home</a>
+  </div>
+</main>
+{% endblock %}

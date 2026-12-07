@@ -195,6 +195,38 @@ def test_staff_session_is_not_ended_after_2_minutes(client, db, fake_now):
 
 
 @pytest.mark.parametrize("role", ROLES)
+def test_unknown_page_shows_the_designed_404(client, db, role):
+    """A wrong address shows a plain card with one "Back to home" button,
+    like the 403 page, inside the app's design (UI review finding 15)."""
+    make_user(db, role)
+    log_in(client, f"test.{role.lower()}")
+    response = client.get("/no-such-page")
+    page = response.get_data(as_text=True)
+    assert response.status_code == 404
+    assert "Page not found" in page
+    assert "medicore.css" in page
+    assert f'href="{HOME_PAGES[role]}"' in page
+    assert page.count("Back to home") == 1
+
+
+def test_unknown_page_before_login_goes_to_login(client, db):
+    """Signed out, the login check comes first: a wrong address leads to
+    the login page, so the 404 page never shows who is not logged in."""
+    assert goes_to(client.get("/no-such-page"), "/login")
+
+
+def test_signed_out_message_is_info_not_success(client, db):
+    """Signing out is information, not a success: it uses the tint info
+    style (DESIGN.md §5; UI review finding 14)."""
+    make_user(db, "Receptionist")
+    log_in(client, "test.receptionist")
+    client.post("/logout")
+    page = client.get("/login").get_data(as_text=True)
+    assert 'class="mc-flash mc-flash-info"' in page
+    assert "mc-flash-success" not in page
+
+
+@pytest.mark.parametrize("role", ROLES)
 def test_logout_ends_session_and_shows_login_page(client, db, role):
     make_user(db, role)
     log_in(client, f"test.{role.lower()}")
@@ -390,8 +422,8 @@ def test_change_password_requires_login(client, db):
 
 
 def test_change_password_route_checks_login_itself(app):
-    """The route's own check (until Refactoring 2), even if the
-    before-request check were missing: no user -> login page (FR-01)."""
+    """The route's own check, even if the before-request check were
+    missing: no user -> login page (FR-01)."""
     from routes.auth import change_password
     with app.test_request_context("/change-password"):
         response = change_password()  # called directly, no hook runs

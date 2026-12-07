@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+import routes.patients
 from models import Patient, User
 from seed_fake_data import (add_appointment, add_consultation,
                             fake_korean_name, seed_patients)
@@ -74,6 +75,20 @@ def reception(sign_in):
 
 def post_patient(client, **changes):
     return client.post("/patients/new", data={**KIM, **changes})
+
+
+def test_gender_error_is_linked_to_the_list(reception, db, monkeypatch):
+    """The gender error is tied to its list for screen readers (UI review
+    finding 6). The list only offers valid values, so the service's
+    gender error is simulated here."""
+    def refuse(*args, **kwargs):
+        raise PatientError({"gender": "Gender: choose Female, Male or "
+                                      "leave it empty."})
+    monkeypatch.setattr(routes.patients.patients, "register", refuse)
+    page = post_patient(reception).get_data(as_text=True)
+    assert ('<div class="mc-field-error" id="gender-error">Gender: choose'
+            in page)
+    assert 'aria-describedby="gender-error"' in page
 
 
 def slip_boxes(response):
@@ -221,6 +236,25 @@ def test_duplicate_is_raised_with_the_matching_patients(db, kim):
 
 def names_listed(response):
     return re.findall(r"<td>([^<]+)</td>", response.get_data(as_text=True))
+
+
+def test_search_results_table_has_a_caption(reception, kim):
+    """Screen readers hear what the table lists, like on the day pages
+    (UI review finding 17)."""
+    page = reception.get("/patients/?q=Min").get_data(as_text=True)
+    assert ('<caption class="visually-hidden">Patients matching “Min”'
+            '</caption>') in page
+
+
+def test_staff_top_bar_has_no_second_clinic_name(reception):
+    """The clinic name is in the sidebar logo only; the top bar shows the
+    date, the time and the user (UI review finding 16)."""
+    page = reception.get("/patients/").get_data(as_text=True)
+    top_bar = re.search(r'<header class="mc-topbar">.*?</header>', page,
+                        re.S).group(0)
+    assert "Dong-Eui Community Clinic" not in top_bar
+    assert "KST" in top_bar and "Test Receptionist" in top_bar
+    assert "Dong-Eui Community Clinic" in page  # the sidebar logo
 
 
 def test_search_min_lists_kim(reception, kim, park):

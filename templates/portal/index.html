@@ -12,9 +12,6 @@
     <h1 class="mc-display">Hello, {{ current_user.name }}</h1>
     {% if patient %}<p class="mb-0 mc-muted">Patient number <span class="mc-mono">{{ patient.patient_number }}</span></p>{% endif %}
   </div>
-  {# The photo slot (DESIGN.md §7). Plain navy until the photo is chosen
-     (decision 61). #}
-  <div class="mc-portal-hero-panel" aria-hidden="true"></div>
 </section>
 
 {% set next = upcoming[0] if upcoming else None %}

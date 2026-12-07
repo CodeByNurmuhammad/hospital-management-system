@@ -11,8 +11,9 @@
     {{ field(form.username, "off", "mc-mono", error=errors.get('username')) }}
     <div class="mb-4">
       {{ form.role.label(class="form-label") }}
-      {{ form.role(class="form-select mc-select" ~ (" is-invalid" if errors.get('role') else "")) }}
-      {% if errors.get('role') %}<div class="mc-field-error">{{ errors.get('role') }}</div>{% endif %}
+      {{ form.role(class="form-select mc-select" ~ (" is-invalid" if errors.get('role') else ""),
+                   **({"aria-describedby": "role-error", "aria-invalid": "true"} if errors.get('role') else {})) }}
+      {% if errors.get('role') %}<div class="mc-field-error" id="role-error">{{ errors.get('role') }}</div>{% endif %}
       <div class="form-text">Doctors are added on the Doctors page, with their working hours.</div>
     </div>
     <div class="mc-info mb-4">

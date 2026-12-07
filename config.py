@@ -38,7 +38,7 @@ class Config:
     # Wait up to 15 s for SQLite's write lock instead of failing at once.
     SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 15}}
     WTF_CSRF_ENABLED = True
-    # Idle logout (FR-01, NFR-03): used from Increment 1.
+    # Idle logout (FR-01, NFR-03).
     STAFF_IDLE_MINUTES = 15
     KIOSK_IDLE_MINUTES = 2
 

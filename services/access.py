@@ -18,6 +18,7 @@ from flask import (abort, current_app, flash, redirect, request, session,
                    url_for)
 
 from models import User, db
+from models.user import ROLES
 from services import clock
 from services.staff import MIN_PASSWORD_LENGTH
 
@@ -38,10 +39,6 @@ OPEN_ENDPOINTS = {"auth.login", "static"}
 
 # The only pages a user with a temporary password may open (FR-21).
 PASSWORD_CHANGE_ENDPOINTS = {"auth.change_password", "auth.logout"}
-
-
-# The four roles of the permission matrix (Section 3.2).
-ROLES = ("Admin", "Receptionist", "Doctor", "Patient")
 
 
 def require_role(*roles):

@@ -5,7 +5,7 @@
 {% block body %}
 <header class="mc-portal-top">
   {{ logo() }}
-  <div class="ms-auto d-flex align-items-center gap-3">
+  <div class="mc-portal-user ms-auto">
     <span class="mc-chip" data-kiosk-timeout="{{ config['KIOSK_IDLE_MINUTES'] * 60 }}">
       {{ icon('clock', 'sm') }}Signs out in <span data-kiosk-left>{{ config['KIOSK_IDLE_MINUTES'] }}:00</span>
     </span>
