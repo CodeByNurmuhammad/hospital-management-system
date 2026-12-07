@@ -194,6 +194,17 @@ def test_staff_session_is_not_ended_after_2_minutes(client, db, fake_now):
     assert client.get("/consultations/today").status_code == 200
 
 
+def test_signed_out_message_is_info_not_success(client, db):
+    """Signing out is information, not a success: it uses the tint info
+    style (DESIGN.md §5; UI review finding 14)."""
+    make_user(db, "Receptionist")
+    log_in(client, "test.receptionist")
+    client.post("/logout")
+    page = client.get("/login").get_data(as_text=True)
+    assert 'class="mc-flash mc-flash-info"' in page
+    assert "mc-flash-success" not in page
+
+
 @pytest.mark.parametrize("role", ROLES)
 def test_logout_ends_session_and_shows_login_page(client, db, role):
     make_user(db, role)

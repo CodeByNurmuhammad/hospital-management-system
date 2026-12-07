@@ -50,7 +50,7 @@ def logout():
     """Every role (FR-01). A POST form with a CSRF token, so another site
     can't sign a user out."""
     access.logout()
-    flash("You are signed out.", "success")
+    flash("You are signed out.", "info")
     return redirect(url_for("auth.login"))
 
 
