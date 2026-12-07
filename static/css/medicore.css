@@ -501,6 +501,7 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 .mc-flash-info ul { color: var(--mc-text); }
 .mc-select {
   height: 44px;
+  background-color: var(--mc-surface);  /* white like the text inputs */
   border: 1.5px solid var(--mc-input-border);
   border-radius: var(--mc-radius-input);
 }

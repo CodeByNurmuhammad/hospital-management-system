@@ -35,15 +35,19 @@
 {%- endmacro %}
 
 {# A labelled input. A missing value, or a rule error from the service
-   (error=...), is shown under the field and names it (DESIGN.md §5). #}
-{% macro field(f, autocomplete="off", extra_class="", error=None, help=None) -%}
+   (error=...), is shown under the field and names it (DESIGN.md §5).
+   The help text and the error are both linked with aria-describedby.
+   attrs adds HTML attributes, e.g. min and max on a date. #}
+{% macro field(f, autocomplete="off", extra_class="", error=None, help=None, attrs={}) -%}
 {% set message = error or (f.label.text ~ ": please fill this in." if f.errors else None) %}
+{% set described = ([f.id ~ "-help"] if help else []) + ([f.id ~ "-error"] if message else []) %}
+{% set aria = dict({"aria-describedby": described|join(" ")} if described else {},
+                   **({"aria-invalid": "true"} if message else {})) %}
 <div class="mb-4">
   {{ f.label(class="form-label") }}
   {{ f(class="form-control " ~ extra_class ~ (" is-invalid" if message else ""),
-       autocomplete=autocomplete,
-       **({"aria-describedby": f.id ~ "-error", "aria-invalid": "true"} if message else {})) }}
-  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+       autocomplete=autocomplete, **dict(aria, **attrs)) }}
+  {% if help %}<div class="form-text" id="{{ f.id }}-help">{{ help }}</div>{% endif %}
   {% if message %}
   <div class="mc-field-error" id="{{ f.id }}-error">{{ message }}</div>
   {% endif %}

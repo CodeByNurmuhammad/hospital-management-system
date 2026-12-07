@@ -14,7 +14,8 @@ from wtforms.validators import InputRequired
 from routes.timeline import day_timeline
 from services import clock
 from services.access import require_role
-from services.booking import LENGTHS, AppointmentService, BookingError
+from services.booking import (LENGTHS, MAX_DAYS_AHEAD, AppointmentService,
+                              BookingError)
 from services.patients import PatientService
 from services.staff import StaffService
 
@@ -72,11 +73,17 @@ def book():
                       f"{describe(appointment)}.", "success")
                 return redirect(url_for("appointments.day",
                                         date=start.date().isoformat()))
-    shown = form.date.data or clock.today_kst()
+    today = clock.today_kst()
+    shown = form.date.data or today
+    # The date picker offers only the days AppointmentService accepts
+    # (FR-11); the service still checks every booking.
+    date_range = {"min": today.isoformat(),
+                  "max": (today + timedelta(days=MAX_DAYS_AHEAD)).isoformat()}
     return render_template(
         "booking.html", form=form, error=error, day=shown,
+        date_range=date_range,
         timeline=day_timeline(shown, appointments.day_list(shown), doctors),
-        is_today=shown == clock.today_kst())
+        is_today=shown == today)
 
 
 @bp.get("/")

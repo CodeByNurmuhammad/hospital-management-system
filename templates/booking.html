@@ -23,7 +23,7 @@
           {% if form.doctor.errors %}<div class="mc-field-error" id="doctor-error">Doctor: choose a doctor from the list.</div>{% endif %}
         </div>
         <div class="row">
-          <div class="col-sm-6">{{ field(form.date, "off", "mc-num") }}</div>
+          <div class="col-sm-6">{{ field(form.date, "off", "mc-num", attrs=date_range) }}</div>
           <div class="col-sm-6">{{ field(form.time, "off", "mc-num") }}</div>
         </div>
         <div class="mb-4">

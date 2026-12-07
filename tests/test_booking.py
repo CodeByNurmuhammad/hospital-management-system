@@ -3,6 +3,7 @@ The 7 US-06 tests are written test-first in Increment 3. Increment 0
 adds tests for the clock, the SQLite set-up and the Appointment and
 Doctor model methods."""
 import contextvars
+import re
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -387,7 +388,8 @@ def test_booking_page_shows_the_day_timeline(desk, db, dr_lee, kim):
     assert "mc-timeline" in page
     assert "Fri 11 Dec 2026" in page
     assert kim.name in page
-    assert f'id="date" name="date" required type="date" value="{day}"' in page
+    date_input = re.search(r'<input[^>]*id="date"[^>]*>', page).group(0)
+    assert f'value="{day}"' in date_input
     page = desk.get("/appointments/new").get_data(as_text=True)
     assert "Thu 10 Dec 2026 · Today" in page
     assert kim.name not in page
@@ -403,6 +405,29 @@ def test_booking_page_keeps_the_day_after_an_error(desk, db, dr_lee, kim,
     assert "Doctor already booked" in page
     assert "Fri 11 Dec 2026" in page
     assert park.name in page
+
+
+def test_date_picker_offers_today_up_to_60_days(desk, db, dr_lee):
+    """The Date field only offers the days the service accepts: today up
+    to 60 calendar days ahead (FR-11, decision 2; UI review finding 12).
+    The time field keeps any minute: there is no fixed-slot rule."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    date_input = re.search(r'<input[^>]*id="date"[^>]*>', page).group(0)
+    assert 'min="2026-12-10"' in date_input
+    assert 'max="2027-02-08"' in date_input
+    time_input = re.search(r'<input[^>]*id="time"[^>]*>', page).group(0)
+    assert "step=" not in time_input
+
+
+def test_patient_help_text_is_linked(desk, db, dr_lee):
+    """The help under Patient number is read with the field, and an error
+    is added to it (UI review finding 13)."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert 'id="patient-help"' in page
+    assert 'aria-describedby="patient-help"' in page
+    page = desk.post("/appointments/new", data={"patient": ""}
+                     ).get_data(as_text=True)
+    assert 'aria-describedby="patient-help patient-error"' in page
 
 
 def test_doctor_must_be_chosen(desk, db, dr_lee, kim):
