@@ -375,6 +375,49 @@ def test_booking_page_lists_active_doctors_and_fills_patient(desk, db,
     assert f"/appointments/new?patient={kim.patient_number}" in detail
 
 
+def test_booking_page_shows_the_day_timeline(desk, db, dr_lee, kim):
+    """The booking page shows the timeline of the chosen day next to the
+    form, so free times are visible before booking (DESIGN.md §5; UI
+    review finding 1). ?date= picks the day and fills in the Date field;
+    without it, today is shown."""
+    add_appointment(db, kim, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    day = tomorrow_at(10).date().isoformat()
+    page = desk.get(f"/appointments/new?date={day}").get_data(as_text=True)
+    assert "mc-timeline" in page
+    assert "Fri 11 Dec 2026" in page
+    assert kim.name in page
+    assert f'id="date" name="date" required type="date" value="{day}"' in page
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert "Thu 10 Dec 2026 · Today" in page
+    assert kim.name not in page
+
+
+def test_booking_page_keeps_the_day_after_an_error(desk, db, dr_lee, kim,
+                                                   park):
+    """A refused booking shows the timeline of the date that was typed,
+    with the visit that is in the way."""
+    add_appointment(db, park, dr_lee, tomorrow_at(10))
+    db.session.commit()
+    page = book(desk, kim, dr_lee, tomorrow_at(10)).get_data(as_text=True)
+    assert "Doctor already booked" in page
+    assert "Fri 11 Dec 2026" in page
+    assert park.name in page
+
+
+def test_doctor_must_be_chosen(desk, db, dr_lee, kim):
+    """The doctor list starts at "Choose a doctor", so no doctor is picked
+    by accident; booking without one is refused (UI review finding 2)."""
+    page = desk.get("/appointments/new").get_data(as_text=True)
+    assert '<option selected value="">Choose a doctor</option>' in page
+    response = desk.post("/appointments/new", data={
+        "patient": kim.patient_number, "doctor": "",
+        "date": "2026-12-11", "time": "10:00", "length": 30})
+    assert ("Doctor: choose a doctor from the list."
+            in response.get_data(as_text=True))
+    assert booked() == []
+
+
 def test_rejects_unknown_patient_other_length_and_inactive_doctor(
         desk, db, dr_lee, dr_han, kim):
     response = desk.post("/appointments/new", data={

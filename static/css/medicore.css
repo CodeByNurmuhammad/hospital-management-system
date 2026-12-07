@@ -623,6 +623,10 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
 
 /* --- Bill (US-10) --------------------------------------------------- */
 .mc-amount { font-size: var(--mc-fs-h1); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* "Show day" on the booking page: a date and a button on one line. */
+.mc-day-pick { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
+.mc-day-pick .form-control { max-width: 220px; }
+
 .mc-amount-form { display: flex; align-items: flex-end; gap: var(--mc-space-3); }
 .mc-amount-form .form-control { max-width: 220px; text-align: right; }
 
