@@ -238,6 +238,25 @@ def names_listed(response):
     return re.findall(r"<td>([^<]+)</td>", response.get_data(as_text=True))
 
 
+def test_search_results_table_has_a_caption(reception, kim):
+    """Screen readers hear what the table lists, like on the day pages
+    (UI review finding 17)."""
+    page = reception.get("/patients/?q=Min").get_data(as_text=True)
+    assert ('<caption class="visually-hidden">Patients matching “Min”'
+            '</caption>') in page
+
+
+def test_staff_top_bar_has_no_second_clinic_name(reception):
+    """The clinic name is in the sidebar logo only; the top bar shows the
+    date, the time and the user (UI review finding 16)."""
+    page = reception.get("/patients/").get_data(as_text=True)
+    top_bar = re.search(r'<header class="mc-topbar">.*?</header>', page,
+                        re.S).group(0)
+    assert "Dong-Eui Community Clinic" not in top_bar
+    assert "KST" in top_bar and "Test Receptionist" in top_bar
+    assert "Dong-Eui Community Clinic" in page  # the sidebar logo
+
+
 def test_search_min_lists_kim(reception, kim, park):
     response = reception.get("/patients/?q=Min")
     assert response.status_code == 200

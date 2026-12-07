@@ -300,7 +300,6 @@ select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   border-bottom: 1px solid var(--mc-border);
   font-size: var(--mc-fs-sm);
 }
-.mc-topbar-clinic { font-weight: 700; color: var(--mc-navy); }
 .mc-topbar-time { color: var(--mc-muted); font-variant-numeric: tabular-nums; }
 .mc-topbar-user { margin-left: auto; display: flex; align-items: center; gap: var(--mc-space-3); }
 .mc-topbar-role { color: var(--mc-muted); }

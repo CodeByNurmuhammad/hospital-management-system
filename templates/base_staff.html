@@ -1,4 +1,5 @@
-{# Staff app frame (DESIGN.md §3): sidebar 240px, top bar 64px. #}
+{# Staff app frame (DESIGN.md §3): sidebar 240px, top bar 64px. The
+   clinic name is in the sidebar logo only, not again in the top bar. #}
 {% extends "base.html" %}
 {% from "_macros.html" import icon, logo, flashes, logout_button %}
 {% block body %}
@@ -32,7 +33,6 @@
     </div>
   </nav>
   <header class="mc-topbar">
-    <span class="mc-topbar-clinic">Dong-Eui Community Clinic</span>
     <span class="mc-topbar-time">{{ now_kst.strftime('%a') }} {{ now_kst.day }} {{ now_kst.strftime('%b %Y · %H:%M') }} KST</span>
     <div class="mc-topbar-user">
       <span class="mc-avatar" aria-hidden="true">{{ (current_user.name.split()|map('first')|join|upper)[:2] }}</span>
