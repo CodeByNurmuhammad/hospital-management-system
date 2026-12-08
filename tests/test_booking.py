@@ -690,3 +690,16 @@ def test_check_date_rejects(db, fixed_now, start, reason):
 ])
 def test_check_date_accepts(db, fixed_now, start):
     assert AppointmentService(db).check_date(start) is None
+
+
+def test_day_page_has_a_date_picker(desk, db):
+    """US-07: besides Previous day and Next day, the Receptionist can jump
+    to any date with a calendar picker; it shows the day on screen, and a
+    Today button leads back when another day is shown."""
+    page = desk.get("/appointments/?date=2026-12-24").get_data(as_text=True)
+    assert 'type="date"' in page
+    assert 'name="date"' in page and 'value="2026-12-24"' in page
+    assert ">Go</button>" in page
+    assert ">Today</a>" in page
+    today = desk.get("/appointments/").get_data(as_text=True)
+    assert ">Today</a>" not in today
